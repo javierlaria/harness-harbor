@@ -1,0 +1,21 @@
+schema_version = "1.0"
+
+[task]
+name = "code2/second-task"
+
+[metadata]
+author_name = "Me"
+difficulty = "easy"
+category = "programming"
+keywords = ["file", "basic"]
+
+[agent]
+timeout_sec = 120.0
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 2
+memory = "2G"
