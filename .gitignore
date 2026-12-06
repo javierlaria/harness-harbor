@@ -1,2 +1,4 @@
 notes.txt
 .env
+.venv/
+jobs/
