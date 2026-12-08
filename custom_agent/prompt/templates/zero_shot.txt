@@ -1,0 +1,7 @@
+Complete the task:
+
+{instruction}
+
+Terminal state:
+
+{terminal_state}

@@ -1,0 +1,11 @@
+Here are some examples:
+
+{examples}
+
+Complete the task:
+
+{instruction}
+
+Terminal state:
+
+{terminal_state}
