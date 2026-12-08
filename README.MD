@@ -1,16 +1,48 @@
-## Info
+## Remember
 Check the .env variables
 
 Use several OpenRouter keys for more daily calls
 
-Will design more tasks
-
 ## Setup
 
-Ubuntu 24.04 with WSL2, harbor 0.28, python 3.12
+Ubuntu 24.04 with WSL2, harbor 0.28, python 3.12, docker desktop
 
-# Explanation
+## Running
 
-I want to use harbor to evaluate models in tasks, modifying the prompts based on a selected technique. Using Terminus 2 as the agent, I have the least overhead between the model and instructions. But it still modifies the prompt format and structure. So I implement a custom agent which overrides the get_prompt_template_path method from terminus 2 (subclassed) to load instead from the ones that I design. 
+1. Setup your .env file with you Openrouter key
 
-The actual prompts are 
+2. Run activate.sh (for the venv) if you need the venv
+
+3. Run run.sh
+
+4. Select what you want: task, technique, model (not yet)
+
+5. Wait
+
+6. After the run, a job will be created by `harbor` in the jobs folder, which contains all the information about the task, test, run, etc.
+
+
+### Explanation
+
+I want to use harbor to evaluate models in tasks, modifying the prompts based on a selected technique. Using Terminus2 as the agent, I have the least overhead between the model and instructions. But it still modifies the prompt format and structure. So I implement my own mini system that overrides certain parts of Terminus2 and loads and parses my prompts.
+
+
+#### Mini system
+
+The mini system is composed of a prompt manager, a templater and a custom agent. 
+
+The prompt manager is only there as an abstraction layer for the templates, at first I had imagined it more useful but it ended up as a left over. It is still used.
+
+The templater is important, it loads my prompt technique templates, checks the required variables in the format and builds them. This exists so I can partially format any optional keys that I want to add, the only one currently important being 'examples' for the few_shot technique. The templater also adds the basic information the model needs to interact with the agent, verifier and framework, such as formatting, its keys, tools, skills, etc. The basic information already gives the model a lot to process so I might modify it to make it smaller (it is currently a reduced version of the one that terminus2 uses)
+
+The custom agent is a subclass of Terminus2, so that I do not have to wire everything myself. The agent itself is there to override the prompt template in the 'run' method with my own template. I also subclass the Terminus2options to pass my own additional options. This allows me to modify anything of the agent's environment at pleasure plus add any variable that I could require.
+
+#### The environment
+
+The docker file in the task allows harbor to build a container and then an image so the model can work. The base WORKDIR will be /app. Since I could not find a place to pass the examples.md file as a the instrcution.md file is passed for example, or any place to override to add this functionality I instead saved it in the environment. Then when I load the environment I check the file itself and add it to the prompt. 
+
+The environment loads before the agent runs, so there is no issue there. There probably is a simpler answer but I cannot think of one.
+
+#### Tasks
+
+For now only a `hello world` task has been implemented, and its what I use to debug. I intend to add more tasks, and allow for model selection (currently uses recursive/flint v1.1:free as the default). 
