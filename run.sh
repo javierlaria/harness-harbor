@@ -68,6 +68,15 @@ if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
     select_option "Select a model:" "${MODELS[@]}"
     MODEL="$SELECTED"
 
+    while true; do
+        read -rp "Maximum turns:" count
+
+        if [[ "$count" =~ ^[0-9]+$ ]] && (( count >= 1 )); then
+            $MAX_TURNS = "$count"
+            break
+        fi
+        echo "Maximum turns must be higher than 1" 
+
 else
     TECHNIQUE=""
     MODEL=""
@@ -111,6 +120,7 @@ HARBOR_ARGS=(
 if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
     HARBOR_ARGS+=(
         --ak "prompt_technique=$TECHNIQUE"
+        --ak "max_turns:int=$MAX_TURNS"
         --model "$MODEL"
     )
 fi
