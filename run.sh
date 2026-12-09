@@ -1,4 +1,3 @@
-
 #!/usr/bin/env bash
 
 set -e
@@ -10,8 +9,13 @@ cd "$PROJECT_DIR"
 TASK_DIR="$PROJECT_DIR/tasks"
 TEMPLATE_DIR="$PROJECT_DIR/custom_agent/prompt/templates"
 
-AGENT="custom_agent.my_agent:MyAgent"
-MODEL="openrouter/recursive/flint-v1.1:free"
+AGENTS=(
+    "custom_agent.my_agent:MyAgent"
+)
+MODELS=(
+    "openrouter/recursive/flint-v1.1:free" 
+    "oracle"
+)
 
 select_option() {
     local prompt="$1"
@@ -20,7 +24,7 @@ select_option() {
 
     if [ ${#options[@]} -eq 0 ]; then
         echo "No options found."
-        exit 1
+        return 1
     fi
 
     echo ""
@@ -63,8 +67,14 @@ mapfile -t TECHNIQUES < <(
     sort
 )
 
-select_option "Available prompt techniques:" "${TECHNIQUES[@]}"
+select_option "Select from the available prompt techniques:" "${TECHNIQUES[@]}"
 TECHNIQUE="$SELECTED"
+
+select_option "Select a model:" "${MODELS[@]}"
+MODEL="$SELECTED"
+
+select_option "Select an agent:" "${AGENTS[@]}"
+AGENT="$SELECTED"
 
 echo ""
 echo "Configuration"
