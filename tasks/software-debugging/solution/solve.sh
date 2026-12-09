@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cat > /workspace//inventory.py <<'PY'
+cat > /workspace/inventory.py <<'PY'
 """A typed, in-memory inventory with validation and serialization."""
 from __future__ import annotations
 from dataclasses import asdict, dataclass

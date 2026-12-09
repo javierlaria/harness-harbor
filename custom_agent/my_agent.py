@@ -7,7 +7,7 @@ from custom_agent.prompt_manager import PromptManager
 from typing import override
 from pathlib import Path
 from pydantic import Field
-
+import shlex
 
 class MyAgentOptions(Terminus2Options):
     prompt_technique: str = Field(
@@ -66,7 +66,7 @@ class MyAgent(Terminus2):
     @override # I want to modify the prompt template before it catches it with its base templates.
     async def run(self, instruction: str, environment: BaseEnvironment, context: AgentContext) -> None:
         variables = await self._get_prompt_variables(environment)
-
+        # this modifies it so when run formats it it uses my template, it works
         self._prompt_template = self.prompt_manager.build_partial_prompt(**variables)
 
         await super().run(instruction, environment, context)

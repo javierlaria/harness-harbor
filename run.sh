@@ -11,10 +11,10 @@ TEMPLATE_DIR="$PROJECT_DIR/custom_agent/prompt/templates"
 
 AGENTS=(
     "custom_agent.my_agent:MyAgent"
+    "oracle"
 )
 MODELS=(
     "openrouter/recursive/flint-v1.1:free" 
-    "oracle"
 )
 
 select_option() {
@@ -49,6 +49,30 @@ select_option() {
     done
 }
 
+
+select_option "Select an agent:" "${AGENTS[@]}"
+AGENT="$SELECTED"
+
+if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
+
+    mapfile -t TECHNIQUES < <(
+        find "$TEMPLATE_DIR" -maxdepth 1 -type f -name '*.txt' \
+        -printf '%f\n' |
+        sed 's/\.txt$//' |
+        sort
+    )
+
+    select_option "Select a prompt technique:" "${TECHNIQUES[@]}"
+    TECHNIQUE="$SELECTED"
+
+    select_option "Select a model:" "${MODELS[@]}"
+    MODEL="$SELECTED"
+
+else
+    TECHNIQUE=""
+    MODEL=""
+fi
+
 # available tasks
 mapfile -t TASKS < <(
     find "$TASK_DIR" -mindepth 1 -maxdepth 1 -type d \
@@ -57,24 +81,6 @@ mapfile -t TASKS < <(
 
 select_option "Available tasks:" "${TASKS[@]}"
 TASK="$SELECTED"
-
-
-# available techniques
-mapfile -t TECHNIQUES < <(
-    find "$TEMPLATE_DIR" -maxdepth 1 -type f -name '*.txt' \
-    -printf '%f\n' |
-    sed 's/\.txt$//' |
-    sort
-)
-
-select_option "Select from the available prompt techniques:" "${TECHNIQUES[@]}"
-TECHNIQUE="$SELECTED"
-
-select_option "Select a model:" "${MODELS[@]}"
-MODEL="$SELECTED"
-
-select_option "Select an agent:" "${AGENTS[@]}"
-AGENT="$SELECTED"
 
 echo ""
 echo "Configuration"
@@ -97,8 +103,17 @@ echo ""
 echo "Starting Harbor..."
 echo ""
 
-PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}" harbor run \
-    --path "$TASK_DIR/$TASK" \
-    --agent "$AGENT" \
-    --ak "prompt_technique=$TECHNIQUE" \
-    --model "$MODEL"
+HARBOR_ARGS=(
+    --path "$TASK_DIR/$TASK"
+    --agent "$AGENT"
+)
+
+if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
+    HARBOR_ARGS+=(
+        --ak "prompt_technique=$TECHNIQUE"
+        --model "$MODEL"
+    )
+fi
+
+PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+    harbor run "${HARBOR_ARGS[@]}"

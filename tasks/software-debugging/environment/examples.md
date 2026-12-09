@@ -3,7 +3,7 @@ The starter code is a small, fully working inventory/catalogue service.
 ### Item adding
 
 ```python
-from harbor import Inventory
+from inventory import Inventory
 
 inventory = Inventory()
 inventory.add_item("cable", "USB-C cable", 12, 8) # Item(sku='cable', name='USB-C cable', price_cents=12, on_hand=8, reserved=0)

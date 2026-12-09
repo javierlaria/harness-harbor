@@ -1,8 +1,11 @@
-FROM python:3.12-slim
+FROM ubuntu:24.04
 
-WORKDIR /workspace
-COPY app/ /workspace/
-COPY examples.md /workspace/examples.md
-RUN python -m pip install --no-cache-dir pytest==8.3.5
-ENV PYTHONPATH=/workspace
-CMD ["bash"]
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONPATH=/app
+
+RUN apt-get update && apt-get install -y bash coreutils python3 python3-pytest tmux && rm -rf /var/lib/apt/lists/*
+
+COPY app/inventory/ /app/inventory/
+COPY examples.md /app/examples.md
+
+WORKDIR /app

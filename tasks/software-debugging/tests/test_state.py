@@ -5,7 +5,7 @@ from typing import get_type_hints
 
 import pytest
 
-from harbor import (
+from inventory import (
     Inventory,
     InventoryError,
     Item,
