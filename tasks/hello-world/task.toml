@@ -2,12 +2,12 @@ version = "1.0"
 
 [task]
 name = "tasks/hello-world"
+keywords = ["file", "basic"]
 
 [metadata]
 author_name = "Me"
 difficulty = "easy"
 category = "programming"
-keywords = ["file", "basic"]
 
 [agent]
 timeout_sec = 120.0

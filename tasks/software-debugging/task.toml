@@ -2,14 +2,13 @@ version = "1.0"
 
 [task]
 name = "tasks/Software-Debugging"
+keywords = ["python", "debugging", "pytest", "typing"]
+description = "Debug a typed Python inventory package against behavioral and structural tests."
 
 [metadata]
-description = "Debug a typed Python inventory package against behavioral and structural tests."
 difficulty = "medium"
-keywords = ["python", "debugging", "pytest", "typing"]
 
 [agent]
-timeout_sec = 120.0
 
 [verifier]
 timeout_sec = 120.0
