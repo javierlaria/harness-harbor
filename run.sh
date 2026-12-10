@@ -120,10 +120,18 @@ HARBOR_ARGS=(
 if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
     HARBOR_ARGS+=(
         --ak "prompt_technique=$TECHNIQUE"
-        --ak "max_turns:int=$MAX_TURNS"
+        --ak "max_turns=$MAX_TURNS"
         --model "$MODEL"
     )
 fi
 
+set +e
 PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}" \
     harbor run "${HARBOR_ARGS[@]}"
+EXIT_CODE=$?
+set -e
+
+if ["$EXIT_CODE" -ne 0]; then
+    echo "harbor run failed, exit code $EXIT_CODE"
+    return 0
+fi

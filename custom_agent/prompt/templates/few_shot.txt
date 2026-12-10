@@ -1,10 +1,10 @@
-Here are some examples:
-
-{examples}
-
 Complete the task:
 
 {instruction}
+
+Here are some examples to aid you in the task:
+
+{examples}
 
 Terminal state:
 

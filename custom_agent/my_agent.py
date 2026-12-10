@@ -10,12 +10,6 @@ from pydantic import Field, AliasChoices
 import shlex
 
 class MyAgentOptions(Terminus2Options):
-    max_turns: int | None = Field(
-        default=None,
-        validation_alias=AliasChoices("max_turns", "episodes", "max_episodes"),
-        description="Maximum agent turns. Omit for no practical limit.",
-    )
-
     prompt_technique: str = Field(
         default = "zero_shot",
         description = "Prompting technique I choose to use",
