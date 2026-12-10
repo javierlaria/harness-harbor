@@ -69,14 +69,14 @@ if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
     MODEL="$SELECTED"
 
     while true; do
-        read -rp "Maximum turns:" count
+        read -r -p "Maximum turns:" count
 
-        if [[ "$count" =~ ^[0-9]+$ ]] && (( count >= 1 )); then
-            $MAX_TURNS = "$count"
+        if [[ "$count" =~ ^[0-9]+$ ]] && (( count > 1 )); then
+            MAX_TURNS="$count"
             break
         fi
         echo "Maximum turns must be higher than 1" 
-
+    done
 else
     TECHNIQUE=""
     MODEL=""

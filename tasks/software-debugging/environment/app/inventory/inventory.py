@@ -3,28 +3,25 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from typing import Any, Literal
+from typing import Any
 
 
-class InventoryError(Exception):
-    """Base exception for inventory operations."""
-
-
-
+class ValidationError(InventoryError, ValueError):
+    """Raised when an item or operation contains invalid data."""
 
 class ItemNotFoundError(InventoryError, KeyError):
     """Raised when an SKU is not present."""
 
 
-@dataclass(slots=True) # slotted
+@dataclass(slots=True) 
 class Item:
     """An inventory item. ``available`` is on-hand stock minus reserved stock."""
 
-    sku: str # stock keeping unit or item identifier
-    name: str # name
-    price_cents: int # cent price
-    on_hand: int # number in hand
-    reserved: int = 0 # number in stock
+    sku: str 
+    name: str 
+    price_cents: int 
+    on_hand: int 
+    reserved: int = 0
 
     @property
     def available(self) -> int:

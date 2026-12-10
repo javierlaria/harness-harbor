@@ -7,9 +7,9 @@ from inventory import Inventory
 
 inventory = Inventory()
 inventory.add_item("cable", "USB-C cable", 12, 8) # Item(sku='cable', name='USB-C cable', price_cents=12, on_hand=8, reserved=0)
-item = inventory.get_item("cable")
-assert item.name == "USB-C cable"
-assert item.available == 8
+item = inventory.get_item("cable") # Item(sku='cable', name='USB-C cable', price_cents=12, on_hand=8, reserved=0)
+assert item.name == "USB-C cable" # True
+assert item.available == 8 # True
 ```
 
 
@@ -27,13 +27,13 @@ inventory.list_items(sort_by="name") # [Item(sku='cable', name='USB-C cable', pr
 ```python
 inventory.reserve("cable", 3) # Item(sku='cable', name='USB-C cable', price_cents=12, on_hand=8, reserved=3)
 inventory.restock("cable", 2) # Item(sku='cable', name='USB-C cable', price_cents=12, on_hand=10, reserved=3)
-assert inventory.get_item("cable").available == 7
+assert inventory.get_item("cable").available == 7 # True
 ```
 
 ### Import and export
 
 ```python
-payload = inventory.to_dict()
-copy = Inventory.from_dict(payload)
-assert copy.to_dict() == payload
+payload = inventory.to_dict()  # dict
+copy = Inventory.from_dict(payload) # Inventory
+assert copy.to_dict() == payload # True
 ```

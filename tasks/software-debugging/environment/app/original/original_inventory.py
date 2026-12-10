@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 class InventoryError(Exception):
     """Base exception for inventory operations."""
-
+    
 
 class ValidationError(InventoryError, ValueError):
     """Raised when an item or operation contains invalid data."""

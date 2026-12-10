@@ -6,23 +6,29 @@ from custom_agent.prompt_manager import PromptManager
 
 from typing import override
 from pathlib import Path
-from pydantic import Field
+from pydantic import Field, AliasChoices
 import shlex
 
 class MyAgentOptions(Terminus2Options):
+    max_turns: int | None = Field(
+        default=None,
+        validation_alias=AliasChoices("max_turns", "episodes", "max_episodes"),
+        description="Maximum agent turns. Omit for no practical limit.",
+    )
+
     prompt_technique: str = Field(
         default = "zero_shot",
-        description = "Prompting technique I choose to use"
+        description = "Prompting technique I choose to use",
     )
 
     examples_path: str = Field(
         default = "/app/examples.md",
-        description = "The path inside the docker image to the examples for the prompt."
+        description = "The path inside the docker image to the examples for the prompt.",
     )
 
     use_examples: bool = Field(
         default = True,
-        description = "If I want to use task examples, required for few_shot."
+        description = "If I want to use task examples, required for few_shot.",
     )
 
 
@@ -61,6 +67,12 @@ class MyAgent(Terminus2):
                 else "" # can raise an error if better idk
             )
             variables["examples"] = examples
+        
+        await environment.exec( # I delete it because models look into it
+            f"rm {shlex.quote(self.options.examples_path)}",
+            timeout_sec = 10
+        )
+
         return variables
 
     @override # I want to modify the prompt template before it catches it with its base templates.
