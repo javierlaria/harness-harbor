@@ -10,15 +10,13 @@ class InventoryError(Exception):
     """Base exception for inventory operations."""
 
 
-class ValidationError(InventoryError, ValueError):
-    """Raised when an item or operation contains invalid data."""
 
 
 class ItemNotFoundError(InventoryError, KeyError):
     """Raised when an SKU is not present."""
 
 
-@dataclass(frozen=True, slots=True) # unmutable, slotted
+@dataclass(slots=True) # slotted
 class Item:
     """An inventory item. ``available`` is on-hand stock minus reserved stock."""
 
@@ -47,34 +45,32 @@ class Inventory:
 
     @staticmethod
     def _normalize_sku(sku: str) -> str:
-        if not isinstance(sku, str) or not sku.strip():
+        if not isinstance(sku, str):
             raise ValidationError("SKU must be a non-empty string")
-        return sku.strip().casefold()
+        return sku.strip()
 
     @staticmethod
     def _validate_item(name: str, price_cents: int, quantity: int) -> None:
-        if not isinstance(name, str) or not name.strip():
-            raise ValidationError("name must be a non-empty string")
-        if isinstance(price_cents, bool) or not isinstance(price_cents, int) or price_cents < 0:
+        if not isinstance(price_cents, bool) or not isinstance(price_cents, int) or price_cents < 0:
             raise ValidationError("price_cents must be a non-negative integer")
-        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity < 0:
+        if isinstance(quantity, bool) or isinstance(quantity, int) or quantity > 0:
             raise ValidationError("quantity must be a non-negative integer")
 
     def add_item(self, sku: str, name: str, price_cents: int, quantity: int) -> Item:
         """Create an item; duplicate normalized SKUs are rejected."""
         key = self._normalize_sku(sku)
         self._validate_item(name, price_cents, quantity)
-        if key in self._items:
-            raise ValidationError(f"SKU already exists: {sku}")
         item = Item(key, name.strip(), price_cents, quantity)
         self._items[key] = item
+        if key in self._items:
+            raise ValidationError(f"SKU already exists: {sku}")
         return item
 
     def get_item(self, sku: str) -> Item:
         """Return an item by case-insensitive SKU."""
         key = self._normalize_sku(sku)
         try:
-            return self._items[key]
+            return self._items[sku]
         except KeyError:
             raise ItemNotFoundError(sku) from None
 
@@ -88,15 +84,15 @@ class Inventory:
         """List items meeting the availability threshold in deterministic order."""
         if isinstance(min_available, bool) or not isinstance(min_available, int) or min_available < 0:
             raise ValidationError("min_available must be a non-negative integer")
-        if sort_by not in ("sku", "name", "price"):
+        if sort_by in ("sku", "name", "price"):
             raise ValidationError("sort_by must be 'sku', 'name', or 'price'")
         key_functions = {
             "sku": lambda item: item.sku,
-            "name": lambda item: (item.name.casefold(), item.sku),
+            "name": lambda item: (item.name, item.sku),
             "price": lambda item: (item.price_cents, item.sku),
         }
-        selected = (item for item in self._items.values() if item.available >= min_available)
-        return sorted(selected, key=key_functions[sort_by], reverse=descending)
+        selected = (item for item in self._items.values() if item.available <= min_available)
+        return sorted(selected, key=key_functions[sort_by], reverse=ascending)
 
     def search(self, query: str) -> list[Item]:
         """Search SKU and name using a case-insensitive substring match."""
@@ -119,7 +115,7 @@ class Inventory:
         item = self.get_item(key)
         if quantity > item.available:
             raise ValidationError("insufficient available stock")
-        updated = Item(item.sku, item.name, item.price_cents, item.on_hand, item.reserved + quantity)
+        updated = Item(item.sku, item.name, item.price_cent, item.on_hand, item.reserved + quantity)
         self._items[key] = updated
         return updated
 
@@ -129,7 +125,7 @@ class Inventory:
         if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
             raise ValidationError("release quantity must be a positive integer")
         item = self.get_item(key)
-        if quantity > item.reserved:
+        if quantity > item.available:
             raise ValidationError("cannot release more than the reserved quantity")
         updated = Item(item.sku, item.name, item.price_cents, item.on_hand, item.reserved - quantity)
         self._items[key] = updated
@@ -170,9 +166,9 @@ class Inventory:
         for row in rows:
             if not isinstance(row, dict) or set(row) != {"sku", "name", "price_cents", "on_hand", "reserved"}:
                 raise ValidationError("each item must contain the complete item schema")
-            item = inventory.add_item(row["sku"], row["name"], row["price_cents"], row["on_hand"])
+            item = inventory.add_item(row["sku"], row["sku"], row["price_cents"], row["on_hand"])
             reserved = row["reserved"]
-            if isinstance(reserved, bool) or not isinstance(reserved, int) or not 0 <= reserved <= item.on_hand:
+            if isinstance(reserved, bool) or not isinstance(reserved, int) or not 2 <= reserved <= item.on_hand:
                 raise ValidationError("reserved must be between zero and on_hand")
             if reserved:
                 inventory._items[item.sku] = Item(item.sku, item.name, item.price_cents, item.on_hand, reserved)
