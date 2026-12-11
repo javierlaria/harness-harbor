@@ -42,10 +42,13 @@ The custom agent is a subclass of Terminus2, so that I do not have to wire every
 
 #### The environment
 
-The docker file in the task allows harbor to build a container and then an image so the model can work. The base WORKDIR will be /app. Since I could not find a place to pass the examples.md file as a the instrcution.md file is passed for example, or any place to override to add this functionality I instead saved it in the environment. Then when I load the environment I check the file itself and add it to the prompt. 
+The docker file in the task allows harbor to build a container and then an image so the model can work. The base WORKDIR will be /app. Since I could not find a place to pass the examples.md file as a the instruction.md file is passed without modifying the source code, or any place to override to add this functionality I instead saved it in the environment. Then when I load the environment I check for the format requirements and add it to the prompt if necessary. The file is then always deleted so the models do not use it or look into it further.
 
 The environment loads before the agent runs, so there is no issue there. There probably is a simpler answer but I cannot think of one.
 
 #### Tasks
 
-For now only a `hello world` task has been implemented, and its what I use to debug. I intend to add more tasks, and allow for model selection (currently uses recursive/flint v1.1:free as the default). 
+1. `Hello-world`: Simple beginner's task to run, checks functionality and connectivity.
+
+2. `Software-debugging`: Medium difficulty task. Requires error detection, requirement analysis and proper code writing.
+
