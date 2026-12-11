@@ -23,7 +23,7 @@ Ubuntu 24.04 with WSL2, harbor 0.28, python 3.12, docker desktop
 
 7. Run `harbor view jobs` to intialise a server on port 8080
 
-8. All information about the jobs, trials, runs, etc, is now viewable in the local server, port 8080.
+8. All information about the jobs, trials, runs, etc, is now viewable in the local server, port 8080. You can also run additional jobs here, but not with my custom setup.
 
 ### Explanation
 
