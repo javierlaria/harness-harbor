@@ -9,18 +9,21 @@ Ubuntu 24.04 with WSL2, harbor 0.28, python 3.12, docker desktop
 
 ## Running
 
-1. Setup your .env file with you Openrouter key
+1. Setup your `.env` file with you Openrouter key
 
-2. Run activate.sh (for the venv) if you need the venv
+2. Run source `activate.sh` (for the venv) if you need the venv
 
-3. Run run.sh
+3. Run `source run.sh`
 
-4. Select what you want: task, technique, model (not yet)
+4. Select what you want: agent, technique, model and task
 
 5. Wait
 
 6. After the run, a job will be created by `harbor` in the jobs folder, which contains all the information about the task, test, run, etc.
 
+7. Run `harbor view jobs` to intialise a server on port 8080
+
+8. All information about the jobs, trials, runs, etc, is now viewable in the local server, port 8080.
 
 ### Explanation
 
