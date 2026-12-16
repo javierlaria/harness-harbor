@@ -3,6 +3,12 @@ from string import Formatter
 
 BASIC_REQUIRED_INFO = "custom_agent/prompt/terminus2_basic.txt"
 
+TERMINUS2_VARIABLES = {
+    "instruction",
+    "terminal_state"
+}
+
+
 class PartialFormat(dict):
     def __missing__(self, key):
         return "{" + key + "}"
@@ -20,7 +26,7 @@ class PromptTemplate:
         return {
             field_name for _, field_name, _, _ in Formatter().parse(self.technique_info)
             if field_name is not None
-        }
+        } - TERMINUS2_VARIABLES
 
     def format_partially(self, **kwargs) -> str:
         unknown = set(kwargs) - self.required_variables
