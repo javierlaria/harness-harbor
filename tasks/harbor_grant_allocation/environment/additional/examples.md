@@ -1,0 +1,3 @@
+- If two eligible applications have the same score, prefer the lower requested amount; if still tied, prefer the lexicographically smaller application ID.
+- If the next request is larger than the remaining budget, skip it and continue down the ranking rather than stopping.
+- If an organization already received an award in the rural-reserve round, its other applications cannot receive a second award.
