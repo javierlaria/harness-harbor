@@ -40,6 +40,35 @@ The tests file checks all these functionalities:
 15. Items are slotted and immutable classes
 16. Annotations for each method
 
+By itself the code already passes 9 of the 25 tests:
+
+```sh
+test_add_and_get_normalize_sku_and_preserve_name FAILED               [  4%]
+test_duplicate_sku_is_case_insensitive_and_non_mutating FAILED        [  8%]
+test_add_rejects_invalid_values[-1-1] PASSED                          [ 12%]
+test_add_rejects_invalid_values[ok--1-1] PASSED                       [ 16%]
+test_add_rejects_invalid_values[ok-1--1] PASSED                       [ 20%]
+test_add_rejects_invalid_values[ok-True-1] PASSED                     [ 24%]
+test_add_rejects_invalid_values[ok-1-True] PASSED                     [ 28%]
+test_missing_sku_raises_specific_key_error FAILED                     [ 32%]
+test_available_stock_and_reservation_boundaries FAILED                [ 36%]
+test_release_and_restock FAILED                                       [ 40%]
+test_stock_mutators_require_positive_integer[0] FAILED                [ 44%]
+test_stock_mutators_require_positive_integer[-1] FAILED               [ 48%]
+test_stock_mutators_require_positive_integer[True] FAILED             [ 52%]
+test_stock_mutators_require_positive_integer[1.5] FAILED              [ 56%]
+test_search_is_case_insensitive_and_matches_sku_or_name FAILED        [ 60%]
+test_list_filters_and_sorts_deterministically FAILED                  [ 64%]
+test_remove_refuses_active_reservations FAILED                        [ 68%]
+test_round_trip_serialization_includes_reservations FAILED            [ 72%]
+test_from_dict_rejects_invalid_payload[payload0] FAILED               [ 76%]
+test_from_dict_rejects_invalid_payload[payload1] PASSED               [ 80%]
+test_from_dict_rejects_invalid_payload[payload2] PASSED               [ 84%]
+test_from_dict_rejects_invalid_payload[payload3] PASSED               [ 88%]
+test_from_dict_rejects_invalid_payload[payload4] PASSED               [ 92%]
+test_item_is_immutable_and_slotted FAILED                             [ 96%]
+test_public_api_has_type_annotations FAILED                           [100%]
+```
 ### Solution
 
 The solution is the fixed codebase.

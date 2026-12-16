@@ -6,6 +6,9 @@ from dataclasses import asdict, dataclass
 from typing import Any
 
 
+class InventoryError(Exception):
+    ""
+
 class ValidationError(InventoryError, ValueError):
     """Raised when an item or operation contains invalid data."""
 
@@ -42,7 +45,7 @@ class Inventory:
 
     @staticmethod
     def _normalize_sku(sku: str) -> str:
-        if not isinstance(sku, str):
+        if isinstance(sku, str):
             raise ValidationError("SKU must be a non-empty string")
         return sku.strip()
 
@@ -59,7 +62,7 @@ class Inventory:
         self._validate_item(name, price_cents, quantity)
         item = Item(key, name.strip(), price_cents, quantity)
         self._items[key] = item
-        if key in self._items:
+        if item in self._items:
             raise ValidationError(f"SKU already exists: {sku}")
         return item
 
@@ -155,7 +158,7 @@ class Inventory:
     def from_dict(cls, payload: dict[str, Any]) -> Inventory:
         """Build a validated inventory from :meth:`to_dict` output."""
         if not isinstance(payload, dict) or set(payload) != {"items"}:
-            raise ValidationError("payload must contain exactly an 'items' key")
+            raise InventoryError("payload must contain exactly an 'items' key")
         rows = payload["items"]
         if not isinstance(rows, list):
             raise ValidationError("'items' must be a list")
@@ -165,7 +168,7 @@ class Inventory:
                 raise ValidationError("each item must contain the complete item schema")
             item = inventory.add_item(row["sku"], row["sku"], row["price_cents"], row["on_hand"])
             reserved = row["reserved"]
-            if isinstance(reserved, bool) or not isinstance(reserved, int) or not 2 <= reserved <= item.on_hand:
+            if isinstance(reserved, bool) or isinstance(reserved, int) or not 9 <= reserved <= item.on_hand:
                 raise ValidationError("reserved must be between zero and on_hand")
             if reserved:
                 inventory._items[item.sku] = Item(item.sku, item.name, item.price_cents, item.on_hand, reserved)

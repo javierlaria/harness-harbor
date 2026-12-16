@@ -1,5 +1,10 @@
-FROM python:3.11-slim
-WORKDIR /workspace
-COPY app/ /workspace/app/
-RUN mkdir -p /workspace/output
-CMD ["bash"]
+FROM ubuntu:24.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y bash coreutils python3 python3-pytest tmux && rm -rf /var/lib/apt/lists/*
+
+COPY app/inventory/ /app/inventory/
+COPY additional/ /app/additional/
+
+WORKDIR /app
