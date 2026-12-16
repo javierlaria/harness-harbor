@@ -15,17 +15,6 @@ class MyAgentOptions(Terminus2Options):
         description = "Prompting technique I choose to use",
     )
 
-    examples_path: str = Field(
-        default = "/app/examples.md",
-        description = "The path inside the docker image to the examples for the prompt.",
-    )
-
-    use_examples: bool = Field(
-        default = True,
-        description = "If I want to use task examples, required for few_shot.",
-    )
-
-
 class MyAgent(Terminus2):
     options_model = MyAgentOptions
     options: MyAgentOptions
@@ -50,22 +39,25 @@ class MyAgent(Terminus2):
     async def _get_prompt_variables(self, environment) -> dict:
         variables = {}
 
-        if "examples" in self.prompt_manager.required_variables() and self.options.use_examples:
+        for variable in self.prompt_manager.required_variables():
+            content_path = f"/app/{variable}.md"
+
             result = await environment.exec(
-                f"cat {shlex.quote(self.options.examples_path)}",
+                f"cat {shlex.quote(content_path)}",
                 timeout_sec=10,
             )
-            examples = (
+            content = (
                 result.stdout
                 if result.return_code == 0
                 else "" # can raise an error if better idk
             )
-            variables["examples"] = examples
-        
-        await environment.exec( # I delete it because models look into it
-            f"rm {shlex.quote(self.options.examples_path)}",
-            timeout_sec = 10
-        )
+
+            variables[variable] = content
+
+            await environment.exec( # I delete it because models look into it
+                f"rm {shlex.quote(content_path)}",
+                timeout_sec = 10
+            )
 
         return variables
 

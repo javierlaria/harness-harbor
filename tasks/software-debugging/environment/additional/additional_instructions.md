@@ -1,0 +1,2 @@
+Analise function by function to ensure their functionality.
+After reading the code, you need to identify the potential issues with it. To verify the functionality of the code, generate your own tests to use with pytest. Check all sections that are requested in the code. Do not focus on potential problems, stick to the first issues that you find, and remember the importance of type checking, sensitivity and correct class decorators.

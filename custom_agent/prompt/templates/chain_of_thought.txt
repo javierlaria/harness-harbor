@@ -1,0 +1,21 @@
+Complete the task:
+
+{instruction}
+
+Before executing commands, consider:
+
+1. Understand the current objective, identifying the requirements and final result.
+
+2. Assess the current state, evaluating relevant information and potential obstacles.
+
+3. Plan by breaking the task into smaller tasks, prioritizing the tasks that achieve the requested outcome.
+
+4. Execute your commands according to your plan, inform yourself on their output.
+
+5. Adapt and expect when the outcome produces unexepcted or unsuccessful results. Avoid repeating unsucceful plans.
+
+6. Verify completion before marking as complete. Avoid unnecessary and complicated plans.
+
+Terminal state:
+
+{terminal_state}

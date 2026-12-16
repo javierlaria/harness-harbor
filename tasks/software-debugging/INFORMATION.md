@@ -5,7 +5,7 @@ This task requires models to read a small codebase, debug for errors and fix the
 
 ### Environment
 
-The environment contains an /app workspace, which is where the codebase is contained. The Docker container is a python 3.12 environment. It will have this same codebase to work with. 
+The environment contains an /app workspace, which is where the codebase is contained. The Docker container is a python 3.12 environment. It will have this same codebase to work with, ignoring the original folder where the original functional codebase is saved.
 
 #### Codebase
 
