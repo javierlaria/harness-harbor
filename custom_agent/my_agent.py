@@ -39,9 +39,10 @@ class MyAgent(Terminus2):
 
     async def _get_prompt_variables(self, environment) -> dict:
         variables = {}
+        additional_directory = "/app/additional"
 
         for variable in self.prompt_manager.required_variables():
-            content_path = f"/app/{variable}.md"
+            content_path = f"{additional_directory}/{variable}.md"
 
             result = await environment.exec(
                 f"cat {shlex.quote(content_path)}",
@@ -55,10 +56,10 @@ class MyAgent(Terminus2):
 
             variables[variable] = content
 
-            await environment.exec( # I delete it because models look into it
-                f"rm {shlex.quote(content_path)}",
-                timeout_sec = 10
-            )
+        await environment.exec( # I delete it because models look into it
+            f"rm -rf {shlex.quote(additional_directory)}",
+            timeout_sec = 10
+        )
 
         return variables
 
