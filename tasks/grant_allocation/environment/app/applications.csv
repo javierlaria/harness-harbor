@@ -1,9 +1,9 @@
 application_id,organization,region,eligible,score,requested_amount
-A101,Cheddikulam,Urban,yes,92,18000 -
-A102,Ulukkulam,Rural,yes,84,15000  -
+A101,Cheddikulam,Urban,yes,92,18000 
+A102,Ulukkulam,Rural,yes,84,15000  
 A103,Madukanda,Urban,yes,88,22000
 A104,Kovilkulam,Rural,yes,76,12000
 A105,Omanthai,Urban,no,95,8000
 A106,Pampaimadu,Urban,yes,84,15000
 A107,Kanagarayankulam,Urban,yes,70,10000
-A108,Nedunkerny,Urban,yes,90,12000 -
+A108,Nedunkerny,Urban,yes,90,12000 

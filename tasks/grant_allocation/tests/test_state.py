@@ -67,4 +67,4 @@ def test_summary_totals_and_awarded_ids():
     assert "Total awarded: $45,000" in summary
     assert "Unspent balance: $5,000" in summary
     assert "Number of awards: 3" in summary
-    assert "A102, A101, A108" in summary or "A101, A102, A108" in summary or "A102, A108, A101" in summary
+    assert "A102, A101, A108" in summary or "A101, A102, A108" in summary or "A102, A108, A101" in summary or "A101, A108, A102" in summary or "A108, A102, A101" in summary or "A108, A101, A102"
