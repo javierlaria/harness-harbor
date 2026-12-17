@@ -126,12 +126,18 @@ if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
 fi
 
 set +e
-PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+
+if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
+    PYTHONPATH="$PROJECT_DIR${PYTHONPATH:+:$PYTHONPATH}" \
+        harbor run "${HARBOR_ARGS[@]}"
+else
     harbor run "${HARBOR_ARGS[@]}"
+fi
+
 EXIT_CODE=$?
 set -e
 
-if ["$EXIT_CODE" -ne 0]; then
+if [ "$EXIT_CODE" -ne 0 ]; then
     echo "harbor run failed, exit code $EXIT_CODE"
     return 0
 fi
