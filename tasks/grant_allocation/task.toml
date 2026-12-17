@@ -7,7 +7,7 @@ keywords = ["decision", "resource-allocation", "csv"]
 description = ""
 
 [metadata]
-difficulty = "medium"
+difficulty = "easy"
 
 [agent]
 
