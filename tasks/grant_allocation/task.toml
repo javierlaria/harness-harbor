@@ -1,7 +1,7 @@
 version = "1.0"
 
 [task]
-name = "tasks/Grant-allocation"
+name = "tasks/grant_allocation"
 category = "planning"
 keywords = ["decision", "resource-allocation", "csv"]
 description = ""

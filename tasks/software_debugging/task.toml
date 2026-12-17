@@ -1,7 +1,7 @@
 version = "1.0"
 
 [task]
-name = "tasks/Software-Debugging"
+name = "tasks/doftware_debugging"
 keywords = ["python", "debugging", "pytest", "typing"]
 description = "Debug a typed Python inventory package against behavioral and structural tests."
 
