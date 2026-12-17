@@ -1,0 +1,1 @@
+Treat the CSV files as canonical and do not edit them. Split multi-value cells on semicolons and compare tokens exactly. `ALL` in speaker availability means every listed slot. `attendance_p90` is already the planning figure; do not add another capacity buffer. Prefer a complete feasible allocation with a strong preference score over speculative room-utilization improvements.

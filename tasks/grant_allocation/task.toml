@@ -2,9 +2,9 @@ version = "1.0"
 
 [task]
 name = "tasks/grant_allocation"
-category = "planning"
+category = "policy management"
 keywords = ["decision", "resource-allocation", "csv"]
-description = ""
+description = "Allocate the prices and make a summary of a grant competition."
 
 [metadata]
 difficulty = "easy"

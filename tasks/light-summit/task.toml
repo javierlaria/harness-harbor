@@ -1,0 +1,20 @@
+version = "1.0"
+
+[task]
+name = "tasks/light-summit"
+category = "planning"
+keywords = ["operations", "scheduling", "optimization", "csv", "planning", "unittest"]
+description = "Reconcile conference sessions, speakers, room constraints, audience conflicts, and preferences into a feasible summit program."
+
+[metadata]
+difficulty = "hard"
+
+[agent]
+
+[verifier]
+timeout_sec = 120.0
+
+[environment]
+build_timeout_sec = 600.0
+cpus = 2
+memory_mb = "4G"

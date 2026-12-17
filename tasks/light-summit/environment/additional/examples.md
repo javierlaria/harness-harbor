@@ -1,0 +1,3 @@
+- A session listing presenters `P03;P14` needs both speakers available in its assigned slot.
+- A session requiring `hybrid;roundtable` needs a room containing both exact features, enough capacity, and no closure in that slot.
+- With `priority_weight = 2`, a preferred-slot match earns 2 points and a preferred-room match earns another 2. A mismatch earns zero; it is not a penalty.

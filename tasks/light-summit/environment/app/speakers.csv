@@ -1,0 +1,21 @@
+speaker_id,speaker_name,available_slots
+P01,Dr Mira Sen,ALL
+P02,Jonah Ellis,ALL
+P03,Rafael Ortiz,S1;S3
+P04,Nia Brooks,S1;S4
+P05,Amara Singh,S2;S4
+P06,Tomas Varga,S1;S5
+P07,Elena Park,S2;S4
+P08,Marcus Bell,ALL
+P09,Priya Nair,ALL
+P10,Owen Clarke,ALL
+P11,Salma Idris,S4;S5
+P12,Ruth Okeke,S1
+P13,Daniel Cho,ALL
+P14,Lena Fischer,ALL
+P15,Gabriel Costa,ALL
+P16,Noah Williams,S4;S5
+P17,Iris Laurent,S1
+P18,Ethan Shah,S2
+P19,Mei Tanaka,S3
+P20,Marta Silva,S4

@@ -1,0 +1,19 @@
+session_id,title,track,presenter_ids,attendance_p90,required_features,allowed_slots,locked_slot,preferred_slot,preferred_room,priority_weight
+AI01,Applied AI: From Research to Public Value,AI & Data,P01;P02,190,stage,S1;S2;S3,,S2,HALL,3
+AI02,Beyond the Pilot: Operating AI at Scale,AI & Data,P03,78,screen,S2;S3;S4;S5,,S3,STUDIO,2
+AI03,Trusted Data Collaboration Lab,AI & Data,P04,48,computers,S1;S4,,S1,LAB,2
+AI04,Synthetic Data for Public Services,AI & Data,P05,72,screen,S1;S4;S5,,S4,STUDIO,1
+AI05,AI Procurement Roundtable,AI & Data,P06,65,roundtable,S1;S4;S5,,S5,STUDIO,2
+CL01,Industrial Heat: Delivery Roadmap,Climate & Energy,P07;P16,175,stage,S3;S4;S5,,S4,HALL,3
+CL02,Grid Flexibility Hands-on Lab,Climate & Energy,P08,55,computers,S1;S2;S3,,S2,LAB,2
+CL03,Financing the Transition Forum,Climate & Energy,P09;P10,105,hybrid;roundtable,S2;S3;S5,,S3,FORUM,3
+CL04,Measuring Adaptation Outcomes,Climate & Energy,P11,82,hybrid,S1;S4;S5,,S5,FORUM,2
+CL05,Community Energy Partnerships,Climate & Energy,P12;P06,48,roundtable,S1;S4;S5,,S4,FORUM,1
+PS01,Digital Identity Across Agencies,Public Systems,P05;P13,120,hybrid,S1;S2;S3;S4,,S4,FORUM,3
+PS02,Public Procurement Reform,Public Systems,P03;P14,78,roundtable,S1;S2;S3;S4,,S1,STUDIO,2
+PS03,Open Data for Service Design,Public Systems,P15,52,computers,S2;S3;S4,,S3,LAB,2
+PS04,Emergency Services Design Briefing,Public Systems,P16,155,stage,S3;S4;S5,,S5,HALL,3
+TR01,Assurance Standards: Opening Briefing,Trust & Safety,P17,180,stage,S1,S1,S1,HALL,3
+TR02,Incident Preparedness and Response,Trust & Safety,P07;P18,80,screen,S2;S3;S4,,S2,STUDIO,2
+TR03,Live Red-Team Exercise: Oversight in Practice,Trust & Safety,P19,110,livestream,S3;S4;S5,,S3,HALL,3
+TR04,Cross-border Data Accountability,Trust & Safety,P11;P20,55,screen,S2;S3;S4;S5,,S5,LAB,1

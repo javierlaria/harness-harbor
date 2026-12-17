@@ -1,0 +1,5 @@
+room_id,room_name,capacity,features,unavailable_slots
+HALL,Grand Hall,220,screen;stage;accessible;hybrid;recording;livestream,
+FORUM,Forum Room,130,screen;accessible;hybrid;recording;roundtable,S4
+STUDIO,Studio 3,90,screen;accessible;roundtable,
+LAB,Digital Lab,60,screen;accessible;roundtable;computers,S5
