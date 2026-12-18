@@ -15,6 +15,10 @@ The codebase is a typed inventory, full of decorators, datatypes and classes tha
 
 The series of examples are there to aid the model when using the few-shot technique. Since the task is code oriented, not logic oriented What it needs as examples are the functionality expected from the code, and how it will be evaluated. So there are 4 examples that show the usage of the Inventory class.
 
+#### Additional instructions
+
+Contains more specific instructions and guides to work the problem.
+
 #### Dockerfile 
 
 The Dockerfile sets up the environment in python 3.12, copies the codebase and examples and installs pytest 8.3.5 which I (harbor) use to run the tests

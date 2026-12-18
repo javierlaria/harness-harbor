@@ -91,12 +91,15 @@ mapfile -t TASKS < <(
 select_option "Available tasks:" "${TASKS[@]}"
 TASK="$SELECTED"
 
+JOB="${TASK}_${TECHNIQUE}"
+
 echo ""
 echo "Configuration"
 echo "Task:      $TASK"
 echo "Technique: $TECHNIQUE"
 echo "Agent:     $AGENT"
 echo "Model:     $MODEL"
+echo "Job:       $JOB"
 echo "================================"
 echo ""
 
@@ -115,6 +118,7 @@ echo ""
 HARBOR_ARGS=(
     --path "$TASK_DIR/$TASK"
     --agent "$AGENT"
+    --job-name "$JOB"
 )
 
 if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then

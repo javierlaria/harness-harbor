@@ -22,6 +22,6 @@ Additional behavioral requirements:
   tie-breaking and optional descending order.
 - Releasing stock must not exceed the quantity currently reserved.
 - Serialization and deserialization must preserve all item fields,
-  including reservations, and validate the complete payload.
+  including reservations, and validate the complete payload, rejecting them if empty, and raising ValidationError when necessary.
 
 Your python environment is python3.

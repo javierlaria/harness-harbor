@@ -1,6 +1,6 @@
 # Summit Program Scheduling
 
-You are the operations lead for the Harborlight Summit. Build the final session program from the supplied source records. This is a planning and reconciliation task: produce a complete, operationally feasible schedule, not merely a list of preferred placements.
+You are the operations lead for the Light Summit. Build the final session program from the supplied source records. This is a planning and reconciliation task: produce a complete, operationally feasible schedule, not merely a list of preferred placements.
 
 ## Work from the source records
 

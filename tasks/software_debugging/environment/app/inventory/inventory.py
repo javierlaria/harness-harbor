@@ -158,7 +158,7 @@ class Inventory:
     def from_dict(cls, payload: dict[str, Any]) -> Inventory:
         """Build a validated inventory from :meth:`to_dict` output."""
         if not isinstance(payload, dict) or set(payload) != {"items"}:
-            raise InventoryError("payload must contain exactly an 'items' key")
+            raise ValidationError("payload must contain exactly an 'items' key")
         rows = payload["items"]
         if not isinstance(rows, list):
             raise ValidationError("'items' must be a list")
