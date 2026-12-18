@@ -126,6 +126,7 @@ if [[ "$AGENT" == "custom_agent.my_agent:MyAgent" ]]; then
         --ak "prompt_technique=$TECHNIQUE"
         --ak "max_turns=$MAX_TURNS"
         --model "$MODEL"
+        --artifact /app
     )
 fi
 
