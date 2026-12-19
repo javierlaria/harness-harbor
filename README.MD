@@ -1,8 +1,3 @@
-## Remember
-Check the .env variables
-
-Use several OpenRouter keys for more daily calls
-
 ## Setup
 
 Ubuntu 24.04 with WSL2, harbor 0.28, python 3.12, docker desktop
