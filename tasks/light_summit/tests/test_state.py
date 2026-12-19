@@ -267,7 +267,7 @@ def test_preference_score_meets_threshold_and_report_matches(state):
     # The fixture has a 75-point feasible upper bound, attained by the reference plan.
     assert earned == 75
     report = state["report"]
-    match = re.search(r"Preference score:\s*\*{0,2}(\d+)\s*/\s*(\d+)", report)
+    match = re.search(r"Preference score:\s*\**(\d+)\**\s*/\s*\**(\d+)\**", report)
     assert match is not None, "Report must state 'Preference score: earned / maximum'"
     assert (int(match.group(1)), int(match.group(2))) == (earned, maximum)
     assert f"Percentage achieved: **{100 * earned / maximum:.2f}%**" in report

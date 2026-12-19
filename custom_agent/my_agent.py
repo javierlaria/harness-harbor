@@ -28,15 +28,6 @@ class MyAgent(Terminus2):
             technique = self.options.prompt_technique
         )
 
-    @override # overriding this from terminus2 to get my prompt templates
-    def _get_prompt_template_path(self) -> Path: 
-        return (
-            Path(__file__).parent
-            / "prompt"
-            / "templates"
-            / f"{self.options.prompt_technique}.txt"
-        )
-
     async def _get_prompt_variables(self, environment) -> dict:
         variables = {}
         additional_directory = "/app/additional"
