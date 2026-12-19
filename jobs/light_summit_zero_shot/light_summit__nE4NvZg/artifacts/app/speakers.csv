@@ -1,0 +1,21 @@
+speaker_id,speaker_name,available_slots
+P01,Emerald Herald,ALL
+P02,King Vendrick,ALL
+P03,Lucatiel of Mirrah,S1;S3
+P04,Shanalotte,S1;S4
+P05,Nashandra,S2;S4
+P06,Vengarl of Forossa,S1;S5
+P07,Alsanna the Silent Oracle,S2;S4
+P08,Blacksmith Lenigrast,ALL
+P09,Chancellor Wellager,ALL
+P10,Maughlin the Armourer,ALL
+P11,Ancient Dragon,S4;S5
+P12,Carhillion of the Fold,S1
+P13,Creighton the Wanderer,ALL
+P14,Blue Sentinel Targray,ALL
+P15,Forlorn,ALL
+P16,Looking Glass Knight,S4;S5
+P17,Ornifex,S1
+P18,Benhart of Jugo,S2
+P19,Aldia, S3
+P20,Queen Mytha,S4

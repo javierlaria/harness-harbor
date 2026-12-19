@@ -1,0 +1,108 @@
+[?2004hroot@8421408bb6ea:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@8421408bb6ea:/app# clear
+[?2004l[H[J[3J[?2004hroot@8421408bb6ea:/app# ls -la /app && printf '\n--- policy.md ---\n' && cat /app/policy.md && printf '\n--- applications.csv ---\n' && cat /app/applications.csv
+[?2004ltotal 20
+drwxr-xr-x 1 root root 4096 Dec 18 17:44 [0m[01;34m.[0m
+drwxr-xr-x 1 root root 4096 Dec 18 17:44 [01;34m..[0m
+-rw-r--r-- 1 root root  352 Dec 17 15:03 applications.csv
+-rw-r--r-- 1 root root  992 Dec 16 13:14 policy.md
+
+--- policy.md ---
+# Community Impact Grant — allocation policy
+
+Available funding: $50,000. Awards must fund an application's full requested amount; partial awards are not permitted.
+
+1. Only applications marked `eligible=yes` may receive funding.
+2. Every funded application must be awarded its full requested amount.
+3. No organization may receive more than one award.
+4. Ensure one rural award, if there is at least one eligible rural application with a score of 75 or higher. The rural reserve goes to the highest-ranked qualifying rural application.
+5. After reserving that award, consider all other eligible applications in this order: higher score first, then lower requested amount, then application ID ascending.
+6. For each application in that order, fund it if its full request fits the remaining budget and its organization has not already received an award. Otherwise skip it and continue.
+7. Every application must appear in the decision output, including ineligible and unfunded applications.
+
+--- applications.csv ---
+application_id,organization,region,eligible,score,requested_amount
+A101,Cheddikulam,Urban,yes,92,18000 
+A102,Ulukkulam,Rural,yes,84,15000  
+A103,Madukanda,Urban,yes,88,22000
+A104,Kovilkulam,Rural,yes,76,12000
+A105,Omanthai,Urban,no,95,8000
+A106,Pampaimadu,Urban,yes,84,15000
+A107,Kanagarayankulam,Urban,yes,70,10000
+A108,Nedunkerny,Urban,yes,90,12000 
+[?2004hroot@8421408bb6ea:/app# mkdir -p /app/output
+[?2004l[?2004hroot@8421408bb6ea:/app# cat > /app/output/decisions.csv <<'EOF'
+[?2004l[?2004h> application_id,organization,decision,awarded_amount,rank,rationale
+[?2004l[?2004h> A101,Cheddikulam,AWARDED,18000,1,Eligible; full request fits remaining budget
+[?2004l[?2004h> A102,Ulukkulam,AWARDED,15000,4,Rural reserve; highest-ranked qualifying rural application
+[?2004l[?2004h> A103,Madukanda,NOT_AWARDED,0,3,Eligible; full request does not fit remaining budget
+[?2004l[?2004h> A104,Kovilkulam,NOT_AWARDED,0,6,Eligible; full request does not fit remaining budget
+[?2004l[?2004h> A105,Omanthai,NOT_AWARDED,0,,Ineligible
+[?2004l[?2004h> A106,Pampaimadu,NOT_AWARDED,0,5,Eligible; full request does not fit remaining budget
+[?2004l[?2004h> A107,Kanagarayankulam,NOT_AWARDED,0,7,Eligible; full request does not fit remaining budget
+[?2004l[?2004h> A108,Nedunkerny,AWARDED,12000,2,Eligible; full request fits remaining budget
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@8421408bb6ea:/app# cat > /app/output/summary.md <<'EOF'
+[?2004l[?2004h> # Community Impact Grant Allocation Summary
+[?2004l[?2004h> 
+[?2004l[?2004h> - Budget: $50,000
+[?2004l[?2004h> - Total awarded: $45,000
+[?2004l[?2004h> - Unspent balance: $5,000
+[?2004l[?2004h> - Number of awards: 3
+[?2004l[?2004h> - Awarded application IDs: A101, A102, A108
+[?2004l[?2004h> EOF
+[?2004l[?2004hroot@8421408bb6ea:/app# echo '--- decisions.csv ---'
+[?2004l--- decisions.csv ---
+[?2004hroot@8421408bb6ea:/app# cat /app/output/decisions.csv
+[?2004lapplication_id,organization,decision,awarded_amount,rank,rationale
+A101,Cheddikulam,AWARDED,18000,1,Eligible; full request fits remaining budget
+A102,Ulukkulam,AWARDED,15000,4,Rural reserve; highest-ranked qualifying rural application
+A103,Madukanda,NOT_AWARDED,0,3,Eligible; full request does not fit remaining budget
+A104,Kovilkulam,NOT_AWARDED,0,6,Eligible; full request does not fit remaining budget
+A105,Omanthai,NOT_AWARDED,0,,Ineligible
+A106,Pampaimadu,NOT_AWARDED,0,5,Eligible; full request does not fit remaining budget
+A107,Kanagarayankulam,NOT_AWARDED,0,7,Eligible; full request does not fit remaining budget
+A108,Nedunkerny,AWARDED,12000,2,Eligible; full request fits remaining budget
+[?2004hroot@8421408bb6ea:/app# echo '--- summary.md ---'
+[?2004l--- summary.md ---
+[?2004hroot@8421408bb6ea:/app# cat /app/output/summary.md
+[?2004l# Community Impact Grant Allocation Summary
+
+- Budget: $50,000
+- Total awarded: $45,000
+- Unspent balance: $5,000
+- Number of awards: 3
+- Awarded application IDs: A101, A102, A108
+[?2004hroot@8421408bb6ea:/app# python3 - <<'PY'
+[?2004l[?2004h> import csv
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> 
+[?2004l[?2004h> source = list(csv.DictReader(open('/app/applications.csv', newline='')))
+[?2004l[?2004h> with open('/app/output/decisions.csv', newline='') as f:
+[?2004l[?2004h>     reader = csv.DictReader(f)
+[?2004l[?2004h>     assert reader.fieldnames == ['application_id','organization','decision','awarded_amount','rank','rationale']
+[?2004l[?2004h>     rows = list(reader)
+[?2004l[?2004h> assert [r['application_id'] for r in rows] == [r['application_id'] for r in source]
+[?2004l[?2004h> expected = {
+[?2004l[?2004h>     'A101': ('AWARDED','18000','1'),
+[?2004l[?2004h>     'A102': ('AWARDED','15000','4'),
+[?2004l[?2004h>     'A103': ('NOT_AWARDED','0','3'),
+[?2004l[?2004h>     'A104': ('NOT_AWARDED','0','6'),
+[?2004l[?2004h>     'A105': ('NOT_AWARDED','0',''),
+[?2004l[?2004h>     'A106': ('NOT_AWARDED','0','5'),
+[?2004l[?2004h>     'A107': ('NOT_AWARDED','0','7'),
+[?2004l[?2004h>     'A108': ('AWARDED','12000','2'),
+[?2004l[?2004h> }
+[?2004l[?2004h> for row in rows:
+[?2004l[?2004h>     decision, amount, rank = expected[row['application_id']]
+[?2004l[?2004h>     assert (row['decision'], row['awarded_amount'], row['rank']) == (decision, amount, rank)
+[?2004l[?2004h> summary = Path('/app/output/summary.md').read_text()
+[?2004l[?2004h> for text in ['$50,000', '$45,000', '$5,000', '3', 'A101, A102, A108']:
+[?2004l[?2004h>     assert text in summary
+[?2004l[?2004h> assert sum(int(r['awarded_amount']) for r in rows if r['decision'] == 'AWARDED') == 45000
+[?2004l[?2004h> print('Validation passed: output files satisfy the policy-derived requirements.')
+[?2004l[?2004h> PY
+[?2004lValidation passed: output files satisfy the policy-derived requirements.
+[?2004hroot@8421408bb6ea:/app# 

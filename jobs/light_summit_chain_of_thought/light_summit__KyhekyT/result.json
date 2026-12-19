@@ -1,0 +1,161 @@
+{
+    "schema_version": 1,
+    "id": "2cb1e3b2-6b3a-4996-b577-48864f90f2a5",
+    "task_name": "tasks/light_summit",
+    "trial_name": "light_summit__KyhekyT",
+    "trial_uri": "file:///home/javierlaria/harness-harbor/jobs/2026-12-19__21-15-40/light_summit__KyhekyT",
+    "task_id": {
+        "path": "/home/javierlaria/harness-harbor/tasks/light_summit"
+    },
+    "source": null,
+    "task_checksum": "f113d8854816bf8868e98cd8fc4709992430727b162df187287fd698c1e1cdbf",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "/home/javierlaria/harness-harbor/tasks/light_summit",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "light_summit__KyhekyT",
+        "trials_dir": "jobs/2026-12-19__21-15-40",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "custom_agent.my_agent:MyAgent",
+            "import_path": null,
+            "model_name": "openrouter/recursive/flint-v1.1:free",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "prompt_technique": "chain_of_thought",
+                "max_turns": 38
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [
+            "/app"
+        ],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "b71b3aed-c484-4205-adb1-50ad24d60a1c",
+        "source_trial": {
+            "action": "regrade",
+            "type": "local",
+            "trial_id": "d923f3a9-64ba-497d-8fa9-56b12bed1b13",
+            "path": "/home/javierlaria/harness-harbor/jobs/light_summit_chain_of_thought/light_summit__sCmnKzd"
+        }
+    },
+    "agent_info": {
+        "name": "terminus-2",
+        "version": "2.0.0",
+        "model_info": {
+            "name": "recursive/flint-v1.1:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 506149,
+        "n_cache_tokens": 132608,
+        "n_output_tokens": 65551,
+        "cost_usd": null,
+        "model_usage": {
+            "recursive/flint-v1.1:free": {
+                "n_input_tokens": 506149,
+                "n_cache_tokens": 132608,
+                "n_output_tokens": 65551,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": [],
+        "metadata": {
+            "n_episodes": 20,
+            "api_request_times_msec": [
+                17595.646619796753,
+                72508.02659988403,
+                247832.08560943604,
+                8614.05324935913,
+                7942.748308181763,
+                12476.194858551025,
+                94696.2673664093,
+                102947.12352752686,
+                104626.67894363403,
+                953386.479139328,
+                151847.67079353333,
+                13110.228061676025,
+                139893.6846256256,
+                224334.76567268372,
+                257392.98677444458,
+                137457.56697654724,
+                137170.49717903137,
+                173449.7537612915,
+                99410.14695167542,
+                147544.14653778076
+            ],
+            "summarization_count": 0
+        }
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "separate",
+    "exception_info": null,
+    "started_at": "2026-12-19T20:15:44.392632Z",
+    "finished_at": "2026-12-19T20:15:59.044989Z",
+    "environment_setup": null,
+    "agent_setup": null,
+    "agent_execution": null,
+    "verifier": {
+        "started_at": "2026-12-19T20:15:44.476825Z",
+        "finished_at": "2026-12-19T20:15:59.044950Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

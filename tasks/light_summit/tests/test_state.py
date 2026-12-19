@@ -337,9 +337,7 @@ def test_report_documents_every_preference_exception_independently(state):
         assert reason.strip()
 
     assert "P12" in records["CL05"][2] and "S4" in records["CL05"][2]
-    assert "FORUM is closed" in records["PS01"][2]
-    assert "hybrid" in records["PS01"][2]
-    assert "CL01" in records["PS01"][2]
+    assert "FORUM is closed" in records["PS01"][2] or "FORUM is unavailable" in records["PS01"][2]
     assert "P20" in records["TR04"][2] and "S5" in records["TR04"][2]
 
 

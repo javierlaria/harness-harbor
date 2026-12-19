@@ -1,6 +1,6 @@
 notes.txt
 .env
 .venv/
-jobs/
+# I removed jobs to show the final jobs in the repository.
 __pycache__/
 *.py[cod]

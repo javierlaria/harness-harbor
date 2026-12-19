@@ -12,6 +12,7 @@ difficulty = "hard"
 [agent]
 
 [verifier]
+environment_mode = "separate"
 timeout_sec = 120.0
 
 [environment]

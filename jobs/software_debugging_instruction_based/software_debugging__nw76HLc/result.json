@@ -1,0 +1,165 @@
+{
+    "schema_version": 1,
+    "id": "988a6382-e81e-417a-9e13-7e21a8a3e3d5",
+    "task_name": "tasks/software_debugging",
+    "trial_name": "software_debugging__nw76HLc",
+    "trial_uri": "file:///home/javierlaria/harness-harbor/jobs/software_debugging_instruction_based/software_debugging__nw76HLc",
+    "task_id": {
+        "path": "/home/javierlaria/harness-harbor/tasks/software_debugging"
+    },
+    "source": null,
+    "task_checksum": "e2376fe627e151a0b7b747cb8f49d4fbcb26ed84f3794c3d672530ef3275964a",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": "/home/javierlaria/harness-harbor/tasks/software_debugging",
+            "git_url": null,
+            "git_commit_id": null,
+            "name": null,
+            "ref": null,
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "software_debugging__nw76HLc",
+        "trials_dir": "jobs/software_debugging_instruction_based",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "custom_agent.my_agent:MyAgent",
+            "import_path": null,
+            "model_name": "openrouter/recursive/flint-v1.1:free",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "prompt_technique": "instruction_based",
+                "max_turns": 50
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [
+            "/app"
+        ],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "49b36e59-6330-4d82-b2b0-ed108cadba4f",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "terminus-2",
+        "version": "2.0.0",
+        "model_info": {
+            "name": "recursive/flint-v1.1:free",
+            "provider": "openrouter"
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 423585,
+        "n_cache_tokens": 100480,
+        "n_output_tokens": 83811,
+        "cost_usd": null,
+        "model_usage": {
+            "recursive/flint-v1.1:free": {
+                "n_input_tokens": 423585,
+                "n_cache_tokens": 100480,
+                "n_output_tokens": 83811,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": [],
+        "metadata": {
+            "n_episodes": 20,
+            "api_request_times_msec": [
+                5275.35080909729,
+                7799.737215042114,
+                125260.29706001282,
+                659788.9769077301,
+                82301.14340782166,
+                232857.360124588,
+                341900.03514289856,
+                196296.0455417633,
+                271838.641166687,
+                126797.02281951904,
+                78090.77548980713,
+                295314.14008140564,
+                129743.94869804382,
+                181097.33867645264,
+                182381.37197494507,
+                235618.76511573792,
+                320170.3016757965,
+                317050.20570755005,
+                206917.1588420868,
+                180131.69026374817
+            ],
+            "summarization_count": 0
+        }
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-19T15:03:54.658531Z",
+    "finished_at": "2026-12-19T16:14:30.036250Z",
+    "environment_setup": {
+        "started_at": "2026-12-19T15:03:54.688252Z",
+        "finished_at": "2026-12-19T15:04:02.380298Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-19T15:04:02.380372Z",
+        "finished_at": "2026-12-19T15:04:19.076494Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-19T15:04:19.076900Z",
+        "finished_at": "2026-12-19T16:14:24.195693Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-19T16:14:25.640137Z",
+        "finished_at": "2026-12-19T16:14:27.491518Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

@@ -1,0 +1,5 @@
+before_session,after_session,relation
+AI01,AI02,immediately_before
+CL02,CL03,before
+PS02,PS03,before
+TR02,TR03,immediately_before

@@ -1,0 +1,30 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-7.4.4, pluggy-1.4.0 -- /usr/bin/python3
+cachedir: .pytest_cache
+rootdir: /tests
+collecting ... collected 22 items
+
+../tests/test_state.py::test_schedule_has_exact_required_columns PASSED  [  4%]
+../tests/test_state.py::test_every_source_session_is_scheduled_once PASSED [  9%]
+../tests/test_state.py::test_session_metadata_matches_the_source_register PASSED [ 13%]
+../tests/test_state.py::test_slot_day_and_times_match_the_slot_register PASSED [ 18%]
+../tests/test_state.py::test_room_name_matches_the_room_register PASSED  [ 22%]
+../tests/test_state.py::test_every_assignment_respects_allowed_and_locked_slots PASSED [ 27%]
+../tests/test_state.py::test_a_room_never_hosts_two_sessions_in_one_slot PASSED [ 31%]
+../tests/test_state.py::test_no_slot_exceeds_its_open_room_count PASSED  [ 36%]
+../tests/test_state.py::test_each_room_has_sufficient_capacity PASSED    [ 40%]
+../tests/test_state.py::test_each_room_supplies_all_required_features PASSED [ 45%]
+../tests/test_state.py::test_no_room_is_used_during_a_closure PASSED     [ 50%]
+../tests/test_state.py::test_track_sessions_do_not_overlap PASSED        [ 54%]
+../tests/test_state.py::test_all_presenters_exist_and_are_available PASSED [ 59%]
+../tests/test_state.py::test_no_presenter_is_double_booked PASSED        [ 63%]
+../tests/test_state.py::test_audience_conflict_pairs_are_in_different_slots PASSED [ 68%]
+../tests/test_state.py::test_session_dependencies_are_respected PASSED   [ 72%]
+../tests/test_state.py::test_preference_score_meets_threshold_and_report_matches PASSED [ 77%]
+../tests/test_state.py::test_report_allocation_summary_is_complete_and_correct PASSED [ 81%]
+../tests/test_state.py::test_rules_define_each_audited_hard_constraint_family PASSED [ 86%]
+../tests/test_state.py::test_report_has_one_passing_audit_row_per_hard_constraint PASSED [ 90%]
+../tests/test_state.py::test_report_documents_every_preference_exception_independently PASSED [ 95%]
+../tests/test_state.py::test_program_grid_is_complete_canonical_and_matches_schedule PASSED [100%]
+
+============================== 22 passed in 0.12s ==============================

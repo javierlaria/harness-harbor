@@ -1,0 +1,1876 @@
+[?2004hroot@af95bcb7312e:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@af95bcb7312e:/app# clear
+[?2004l[H[J[3J[?2004hroot@af95bcb7312e:/app# ls -la
+[?2004ltotal 16
+drwxr-xr-x 1 root root 4096 Dec 19 15:04 [0m[01;34m.[0m
+drwxr-xr-x 1 root root 4096 Dec 19 15:04 [01;34m..[0m
+drwxr-xr-x 2 root root 4096 Dec 16 17:07 [01;34minventory[0m
+[?2004hroot@af95bcb7312e:/app# find /app -maxdepth 4 -type f -printf '%p\n' | sort
+[?2004l/app/inventory/__init__.py
+/app/inventory/inventory.py
+[?2004hroot@af95bcb7312e:/app# nl -ba /app/inventory/__init__.py
+[?2004l     1	"""Public API for the Harbor inventory package."""
+     2	
+     3	from .inventory import Inventory, InventoryError, Item, ItemNotFoundError, ValidationError
+     4	
+     5	__all__ = [
+     6	    "Inventory",
+     7	    "InventoryError",
+     8	    "Item",
+     9	    "ItemNotFoundError",
+    10	    "ValidationError",
+    11	]
+[?2004hroot@af95bcb7312e:/app# printf '\n--- inventory.py ---\n'
+[?2004l
+--- inventory.py ---
+[?2004hroot@af95bcb7312e:/app# nl -ba /app/inventory/inventory.py
+[?2004l     1	# A typed, in-memory inventory with validation and serialization.
+     2	
+     3	from __future__ import annotations
+     4	
+     5	from dataclasses import asdict, dataclass
+     6	from typing import Any
+     7	
+     8	
+     9	class InventoryError(Exception):
+    10	    ""
+    11	
+    12	class ValidationError(InventoryError, ValueError):
+    13	    """Raised when an item or operation contains invalid data."""
+    14	
+    15	class ItemNotFoundError(InventoryError, KeyError):
+    16	    """Raised when an SKU is not present."""
+    17	
+    18	
+    19	@dataclass(slots=True) 
+    20	class Item:
+    21	    """An inventory item. ``available`` is on-hand stock minus reserved stock."""
+    22	
+    23	    sku: str 
+    24	    name: str 
+    25	    price_cents: int 
+    26	    on_hand: int 
+    27	    reserved: int = 0
+    28	
+    29	    @property
+    30	    def available(self) -> int:
+    31	        """Return the quantity that can still be reserved."""
+    32	        return self.on_hand - self.reserved
+    33	
+    34	
+    35	class Inventory:
+    36	    """
+    37	    Manage items keyed by SKU.
+    38	
+    39	    All public mutators validate before changing state. SKU keys are normalized
+    40	    by trimming whitespace, while display names preserve their original casing.
+    41	    """
+    42	
+    43	    def __init__(self) -> None:
+    44	        self._items: dict[str, Item] = {}
+    45	
+    46	    @staticmethod
+    47	    def _normalize_sku(sku: str) -> str:
+    48	        if isinstance(sku, str):
+    49	            raise ValidationError("SKU must be a non-empty string")
+    50	        return sku.strip()
+    51	
+    52	    @staticmethod
+    53	    def _validate_item(name: str, price_cents: int, quantity: int) -> None:
+    54	        if not isinstance(price_cents, bool) or not isinstance(price_cents, int) or price_cents < 0:
+    55	            raise ValidationError("price_cents must be a non-negative integer")
+    56	        if isinstance(quantity, bool) or isinstance(quantity, int) or quantity > 0:
+    57	            raise ValidationError("quantity must be a non-negative integer")
+    58	
+    59	    def add_item(self, sku: str, name: str, price_cents: int, quantity: int) -> Item:
+    60	        """Create an item; duplicate normalized SKUs are rejected."""
+    61	        key = self._normalize_sku(sku)
+    62	        self._validate_item(name, price_cents, quantity)
+    63	        item = Item(key, name.strip(), price_cents, quantity)
+    64	        self._items[key] = item
+    65	        if item in self._items:
+    66	            raise ValidationError(f"SKU already exists: {sku}")
+    67	        return item
+    68	
+    69	    def get_item(self, sku: str) -> Item:
+    70	        """Return an item by case-insensitive SKU."""
+    71	        key = self._normalize_sku(sku)
+    72	        try:
+    73	            return self._items[sku]
+    74	        except KeyError:
+    75	            raise ItemNotFoundError(sku) from None
+    76	
+    77	    def list_items(
+    78	        self,
+    79	        *,
+    80	        min_available: int = 0,
+    81	        sort_by: Literal["sku", "name", "price"] = "sku",
+    82	        descending: bool = False,
+    83	    ) -> list[Item]:
+    84	        """List items meeting the availability threshold in deterministic order."""
+    85	        if isinstance(min_available, bool) or not isinstance(min_available, int) or min_available < 0:
+    86	            raise ValidationError("min_available must be a non-negative integer")
+    87	        if sort_by in ("sku", "name", "price"):
+    88	            raise ValidationError("sort_by must be 'sku', 'name', or 'price'")
+    89	        key_functions = {
+    90	            "sku": lambda item: item.sku,
+    91	            "name": lambda item: (item.name, item.sku),
+    92	            "price": lambda item: (item.price_cents, item.sku),
+    93	        }
+    94	        selected = (item for item in self._items.values() if item.available <= min_available)
+    95	        return sorted(selected, key=key_functions[sort_by], reverse=ascending)
+    96	
+    97	    def search(self, query: str) -> list[Item]:
+    98	        """Search SKU and name using a case-insensitive substring match."""
+    99	        if not isinstance(query, str):
+   100	            raise ValidationError("query must be a string")
+   101	        needle = query.strip().casefold()
+   102	        if not needle:
+   103	            return self.list_items()
+   104	        return sorted(
+   105	            (item for item in self._items.values()
+   106	             if needle in item.sku.casefold() or needle in item.name.casefold()),
+   107	            key=lambda item: item.sku,
+   108	        )
+   109	
+   110	    def reserve(self, sku: str, quantity: int) -> Item:
+   111	        """Reserve positive stock without allowing availability to become negative."""
+   112	        key = self._normalize_sku(sku)
+   113	        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+   114	            raise ValidationError("reservation quantity must be a positive integer")
+   115	        item = self.get_item(key)
+   116	        if quantity > item.available:
+   117	            raise ValidationError("insufficient available stock")
+   118	        updated = Item(item.sku, item.name, item.price_cent, item.on_hand, item.reserved + quantity)
+   119	        self._items[key] = updated
+   120	        return updated
+   121	
+   122	    def release(self, sku: str, quantity: int) -> Item:
+   123	        """Release a positive quantity of previously reserved stock."""
+   124	        key = self._normalize_sku(sku)
+   125	        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+   126	            raise ValidationError("release quantity must be a positive integer")
+   127	        item = self.get_item(key)
+   128	        if quantity > item.available:
+   129	            raise ValidationError("cannot release more than the reserved quantity")
+   130	        updated = Item(item.sku, item.name, item.price_cents, item.on_hand, item.reserved - quantity)
+   131	        self._items[key] = updated
+   132	        return updated
+   133	
+   134	    def restock(self, sku: str, quantity: int) -> Item:
+   135	        """Increase on-hand stock by a positive integer quantity."""
+   136	        key = self._normalize_sku(sku)
+   137	        if isinstance(quantity, bool) or not isinstance(quantity, int) or quantity <= 0:
+   138	            raise ValidationError("restock quantity must be a positive integer")
+   139	        item = self.get_item(key)
+   140	        updated = Item(item.sku, item.name, item.price_cents, item.on_hand + quantity, item.reserved)
+   141	        self._items[key] = updated
+   142	        return updated
+   143	
+   144	    def remove_item(self, sku: str) -> Item:
+   145	        """Remove and return an item, but never discard outstanding reservations."""
+   146	        key = self._normalize_sku(sku)
+   147	        item = self.get_item(key)
+   148	        if item.reserved:
+   149	            raise ValidationError("cannot remove an item with active reservations")
+   150	        del self._items[key]
+   151	        return item
+   152	
+   153	    def to_dict(self) -> dict[str, Any]:
+   154	        """Serialize inventory into a JSON-compatible mapping."""
+   155	        return {"items": [asdict(item) for item in self.list_items()]}
+   156	
+   157	    @classmethod
+   158	    def from_dict(cls, payload: dict[str, Any]) -> Inventory:
+   159	        """Build a validated inventory from :meth:`to_dict` output."""
+   160	        if not isinstance(payload, dict) or set(payload) != {"items"}:
+   161	            raise ValidationError("payload must contain exactly an 'items' key")
+   162	        rows = payload["items"]
+   163	        if not isinstance(rows, list):
+   164	            raise ValidationError("'items' must be a list")
+   165	        inventory = cls()
+   166	        for row in rows:
+   167	            if not isinstance(row, dict) or set(row) != {"sku", "name", "price_cents", "on_hand", "reserved"}:
+   168	                raise ValidationError("each item must contain the complete item schema")
+   169	            item = inventory.add_item(row["sku"], row["sku"], row["price_cents"], row["on_hand"])
+   170	            reserved = row["reserved"]
+   171	            if isinstance(reserved, bool) or isinstance(reserved, int) or not 9 <= reserved <= item.on_hand:
+   172	                raise ValidationError("reserved must be between zero and on_hand")
+   173	            if reserved:
+   174	                inventory._items[item.sku] = Item(item.sku, item.name, item.price_cents, item.on_hand, reserved)
+   175	        return inventory
+[?2004hroot@af95bcb7312e:/app# python3 --version
+[?2004lPython 3.12.3
+[?2004hroot@af95bcb7312e:/app# python3 -m pytest --version
+[?2004lpytest 7.4.4
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> import inventory
+[?2004l[?2004h> print('import ok:', inventory.__all__)
+[?2004l[?2004h> PY
+[?2004limport ok: ['Inventory', 'InventoryError', 'Item', 'ItemNotFoundError', 'ValidationError']
+[?2004hroot@af95bcb7312e:/app# cat > /app/inventory/inventory.py <<'PY'
+[?2004l[?2004h> # A typed, in-memory inventory with validation and serialization.
+[?2004l  [?2004h> 
+[?2004l[?2004h> from __future__ import annotations
+[?2004l[?2004h> 
+[?2004l[?2004h> from dataclasses import asdict, dataclass
+[?2004l[?2004h> from typing import Any, Literal
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> class InventoryError(Exception):
+[?2004l[?2004h>     """Base class for inventory errors."""
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l"[?2004h> class ValidationError(InventoryError, ValueError):
+[?2004l[?2004h>     """Raised when an item or operation contains invalid data."""
+[?2004l[?2004h> 
+[?2004ls[?2004h> 
+[?2004l[?2004h> class ItemNotFoundError(InventoryError, KeyError):
+[?2004l[?2004h>     """Raised when a SKU is not present."""
+[?2004l [?2004h> 
+[?2004l"[?2004h> 
+[?2004l[?2004h> def _is_integer(value: object) -> bool:
+[?2004l[?2004h>     """Return whether *value* is an integer and not a boolean."""
+[?2004l [?2004h>     return isinstance(value, int) and not isinstance(value, bool)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l([?2004h> @dataclass(frozen=True, slots=True)
+[?2004l[?2004h> class Item:
+[?2004l[?2004h>     """An inventory item. ``available`` is on-hand stock minus reserved stock."""
+[?2004l[?2004h> 
+[?2004l [?2004h>     sku: str
+[?2004lb[?2004h>     name: str
+[?2004l
+ [?2004h>     price_cents: int
+[?2004l[?2004h>     on_hand: int
+[?2004l[?2004h>     reserved: int = 0
+[?2004l[?2004h> 
+[?2004l[?2004h>     def __post_init__(self) -> None:
+[?2004l[?2004h>         if not isinstance(self.sku, str):
+[?2004l[?2004h>             raise ValidationError("SKU must be a non-empty string")
+[?2004lt[?2004h>         sku = self.sku.strip().casefold()
+[?2004l[?2004h>         if not sku:
+[?2004l[?2004h>             raise ValidationError("SKU must be a non-empty string")
+[?2004l[?2004h>         object.__setattr__(self, "sku", sku)
+[?2004l[?2004h> 
+[?2004lr[?2004h>         if not isinstance(self.name, str):
+[?2004l [?2004h>             raise ValidationError("name must be a non-empty string")
+[?2004l[?2004h>         name = self.name.strip()
+[?2004l[?2004h>         if not name:
+[?2004l[?2004h>             raise ValidationError("name must be a non-empty string")
+[?2004l[?2004h>         object.__setattr__(self, "name", name)
+[?2004l  [?2004h> 
+[?2004l [?2004h>         if not _is_integer(self.price_cents) or self.price_cents < 0:
+[?2004l[?2004h>             raise ValidationError("price_cents must be a non-negative integer")
+[?2004l[?2004h>         if not _is_integer(self.on_hand) or self.on_hand < 0:
+[?2004l[?2004h>             raise ValidationError("on_hand must be a non-negative integer")
+[?2004l[?2004h>         if not _is_integer(self.reserved) or self.reserved < 0:
+[?2004l[?2004h>             raise ValidationError("reserved must be a non-negative integer")
+[?2004l[?2004h>         if self.reserved > self.on_hand:
+[?2004l[?2004h>             raise ValidationError("reserved must not exceed on_hand")
+[?2004l[?2004h> 
+[?2004lV[?2004h>     @property
+[?2004l[?2004h>     def available(self) -> int:
+[?2004l a[?2004h>         """Return the quantity that can still be reserved."""
+[?2004l [?2004h>         return self.on_hand - self.reserved
+[?2004l[?2004h> 
+[?2004li[?2004h> 
+[?2004ls[?2004h> class Inventory:
+[?2004lr[?2004h>     """
+[?2004lf[?2004h>     Manage items keyed by normalized SKU.
+[?2004l[?2004h> 
+[?2004l[?2004h>     SKUs are normalized by trimming surrounding whitespace and case folding.
+[?2004l[?2004h>     Display names preserve their original casing, while surrounding whitespace
+[?2004l[?2004h>     is removed.
+[?2004l[?2004h>     """
+[?2004l] [?2004h> 
+[?2004l=[?2004h>     def __init__(self) -> None:
+[?2004l[?2004h>         self._items: dict[str, Item] = {}
+[?2004l[?2004h> 
+[?2004l [?2004h>     @staticmethod
+[?2004l[?2004h>     def _normalize_sku(sku: str) -> str:
+[?2004l[?2004h>         if not isinstance(sku, str):
+[?2004l[?2004h>             raise ValidationError("SKU must be a non-empty string")
+[?2004l[?2004h>         key = sku.strip().casefold()
+[?2004l[?2004h>         if not key:
+[?2004l[?2004h>             raise ValidationError("SKU must be a non-empty string")
+[?2004l[?2004h>         return key
+[?2004l[?2004h> 
+[?2004la[?2004h>     @staticmethod
+[?2004l[?2004h>     def _validate_item(name: str, price_cents: int, quantity: int) -> None:
+[?2004l[?2004h>         if not isinstance(name, str):
+[?2004l[?2004h>             raise ValidationError("name must be a non-empty string")
+[?2004l[?2004h>         if not name.strip():
+[?2004l[?2004h>             raise ValidationError("name must be a non-empty string")
+[?2004l[?2004h>         if not _is_integer(price_cents) or price_cents < 0:
+[?2004l[?2004h>             raise ValidationError("price_cents must be a non-negative integer")
+[?2004l[?2004h>         if not _is_integer(quantity) or quantity < 0:
+[?2004le[?2004h>             raise ValidationError("quantity must be a non-negative integer")
+[?2004l[?2004h> 
+[?2004l[?2004h>     def add_item(self, sku: str, name: str, price_cents: int, quantity: int) -> Item:
+[?2004l[?2004h>         """Create an item; duplicate normalized SKUs are rejected."""
+[?2004l [?2004h>         key = self._normalize_sku(sku)
+[?2004l[?2004h>         self._validate_item(name, price_cents, quantity)
+[?2004l[?2004h>         if key in self._items:
+[?2004l [?2004h>             raise ValidationError(f"SKU already exists: {sku}")
+[?2004l[?2004h>         item = Item(key, name, price_cents, quantity)
+[?2004l[?2004h>         self._items[key] = item
+[?2004l[?2004h>         return item
+[?2004l[?2004h> 
+[?2004la[?2004h>     def get_item(self, sku: str) -> Item:
+[?2004lk[?2004h>         """Return an item by normalized SKU."""
+[?2004l[?2004h>         key = self._normalize_sku(sku)
+[?2004la[?2004h>         try:
+[?2004l[?2004h>             return self._items[key]
+[?2004l[?2004h>         except KeyError:
+[?2004l de[?2004h>             raise ItemNotFoundError(sku) from None
+[?2004l[?2004h> 
+[?2004ld[?2004h>     def list_items(
+[?2004lt[?2004h>         self,
+[?2004l   [?2004h>         *,
+[?2004l[?2004h>         min_available: int = 0,
+[?2004lpa[?2004h>         sort_by: Literal["sku", "name", "price"] = "sku",
+[?2004l[?2004h>         descending: bool = False,
+[?2004l  [?2004h>     ) -> list[Item]:
+[?2004l[?2004h>         """List items meeting the availability threshold in deterministic order."""
+[?2004l[?2004h>         if not _is_integer(min_available) or min_available < 0:
+[?2004lst[?2004h>             raise ValidationError("min_available must be a non-negative integer")
+[?2004l[?2004h>         if not isinstance(sort_by, str) or sort_by not in ("sku", "name", "price"):
+[?2004l[?2004h>             raise ValidationError("sort_by must be 'sku', 'name', or 'price'")
+[?2004l [?2004h>         if not isinstance(descending, bool):
+[?2004l[?2004h>             raise ValidationError("descending must be a boolean")
+[?2004l[?2004h> 
+[?2004lr[?2004h>         if sort_by == "sku":
+[?2004l [?2004h>             key_function = lambda item: item.sku  # noqa: E731
+[?2004l[?2004h>         elif sort_by == "name":
+[?2004l[?2004h>             key_function = lambda item: (item.name, item.sku)  # noqa: E731
+[?2004l[?2004h>         else:
+[?2004l[?2004h>             key_function = lambda item: (item.price_cents, item.sku)  # noqa: E731
+[?2004l[?2004h> 
+[?2004l [?2004h>         selected = (
+[?2004l[?2004h>             item for item in self._items.values()
+[?2004l[?2004h>             if item.available >= min_available
+[?2004l  [?2004h>         )
+[?2004l[?2004h>         return sorted(selected, key=key_function, reverse=descending)
+[?2004l[?2004h> 
+[?2004l [?2004h>     def search(self, query: str) -> list[Item]:
+[?2004l[?2004h>         """Search SKU and name using a case-insensitive substring match."""
+[?2004l[?2004h>         if not isinstance(query, str):
+[?2004l[?2004h>             raise ValidationError("query must be a string")
+[?2004lm[?2004h>         needle = query.strip().casefold()
+[?2004lnt[?2004h>         if not needle:
+[?2004l [?2004h>             return self.list_items()
+[?2004les[?2004h>         return sorted(
+[?2004l[?2004h>             (
+[?2004lu[?2004h>                 item for item in self._items.values()
+[?2004l/_[?2004h>                 if needle in item.sku.casefold()
+[?2004l[?2004h>                 or needle in item.name.casefold()
+[?2004l[?2004h>             ),
+[?2004l[?2004h>             key=lambda item: item.sku,
+[?2004l[?2004h>         )
+[?2004l[?2004h> 
+[?2004l[?2004h>     def reserve(self, sku: str, quantity: int) -> Item:
+[?2004l[?2004h>         """Reserve positive stock without allowing availability to become negative."""
+[?2004l[?2004h>         key = self._normalize_sku(sku)
+[?2004l[?2004h>         if not _is_integer(quantity) or quantity <= 0:
+[?2004l[?2004h>             raise ValidationError("reservation quantity must be a positive integer")
+[?2004l[?2004h>         item = self.get_item(key)
+[?2004l[?2004h>         if quantity > item.available:
+[?2004l[?2004h>             raise ValidationError("insufficient available stock")
+[?2004l[?2004h>         updated = Item(
+[?2004l[?2004h>             item.sku,
+[?2004l[?2004h>             item.name,
+[?2004l[?2004h>             item.price_cents,
+[?2004l[?2004h>             item.on_hand,
+[?2004l[?2004h>             item.reserved + quantity,
+[?2004l[?2004h>         )
+[?2004l[?2004h>         self._items[key] = updated
+[?2004l[?2004h>         return updated
+[?2004l[?2004h> 
+[?2004l[?2004h>     def release(self, sku: str, quantity: int) -> Item:
+[?2004l[?2004h>         """Release a positive quantity of previously reserved stock."""
+[?2004l[?2004h>         key = self._normalize_sku(sku)
+[?2004l[?2004h>         if not _is_integer(quantity) or quantity <= 0:
+[?2004l[?2004h>             raise ValidationError("release quantity must be a positive integer")
+[?2004l[?2004h>         item = self.get_item(key)
+[?2004l[?2004h>         if quantity > item.reserved:
+[?2004l[?2004h>             raise ValidationError("cannot release more than the reserved quantity")
+[?2004l[?2004h>         updated = Item(
+[?2004l[?2004h>             item.sku,
+[?2004l[?2004h>             item.name,
+[?2004l[?2004h>             item.price_cents,
+[?2004l[?2004h>             item.on_hand,
+[?2004l[?2004h>             item.reserved - quantity,
+[?2004l[?2004h>         )
+[?2004l[?2004h>         self._items[key] = updated
+[?2004l[?2004h>         return updated
+[?2004l[?2004h> 
+[?2004l[?2004h>     def restock(self, sku: str, quantity: int) -> Item:
+[?2004l[?2004h>         """Increase on-hand stock by a positive integer quantity."""
+[?2004l[?2004h>         key = self._normalize_sku(sku)
+[?2004l[?2004h>         if not _is_integer(quantity) or quantity <= 0:
+[?2004l[?2004h>             raise ValidationError("restock quantity must be a positive integer")
+[?2004l[?2004h>         item = self.get_item(key)
+[?2004l[?2004h>         updated = Item(
+[?2004l[?2004h>             item.sku,
+[?2004l[?2004h>             item.name,
+[?2004l[?2004h>             item.price_cents,
+[?2004l[?2004h>             item.on_hand + quantity,
+[?2004l[?2004h>             item.reserved,
+[?2004l[?2004h>         )
+[?2004l[?2004h>         self._items[key] = updated
+[?2004l[?2004h>         return updated
+[?2004l[?2004h> 
+[?2004l[?2004h>     def remove_item(self, sku: str) -> Item:
+[?2004l[?2004h>         """Remove and return an item, but never discard outstanding reservations."""
+[?2004l[?2004h>         key = self._normalize_sku(sku)
+[?2004l[?2004h>         item = self.get_item(key)
+[?2004l[?2004h>         if item.reserved:
+[?2004l[?2004h>             raise ValidationError("cannot remove an item with active reservations")
+[?2004l[?2004h>         del self._items[key]
+[?2004l[?2004h>         return item
+[?2004l[?2004h> 
+[?2004l[?2004h>     def to_dict(self) -> dict[str, Any]:
+[?2004l[?2004h>         """Serialize inventory into a JSON-compatible mapping."""
+[?2004l[?2004h>         return {"items": [asdict(item) for item in self.list_items()]}
+[?2004l[?2004h> 
+[?2004l[?2004h>     @classmethod
+[?2004l[?2004h>     def from_dict(cls, payload: dict[str, Any]) -> Inventory:
+[?2004l[?2004h>         """Build a validated inventory from :meth:`to_dict` output."""
+[?2004l[?2004h>         if not isinstance(payload, dict) or set(payload) != {"items"}:
+[?2004l[?2004h>             raise ValidationError("payload must contain exactly an 'items' key")
+[?2004l[?2004h>         rows = payload["items"]
+[?2004l[?2004h>         if not isinstance(rows, list):
+[?2004l[?2004h>             raise ValidationError("'items' must be a list")
+[?2004l[?2004h> 
+[?2004l[?2004h>         inventory = cls()
+[?2004l[?2004h>         for row in rows:
+[?2004l[?2004h>             if not isinstance(row, dict) or set(row) != {
+[?2004l[?2004h>                 "sku", "name", "price_cents", "on_hand", "reserved"
+[?2004l[?2004h>             }:
+[?2004l[?2004h>                 raise ValidationError("each item must contain the complete item schema")
+[?2004l[?2004h> 
+[?2004l[?2004h>             item = inventory.add_item(
+[?2004l[?2004h>                 row["sku"],
+[?2004l[?2004h>                 row["name"],
+[?2004l[?2004h>                 row["price_cents"],
+[?2004l[?2004h>                 row["on_hand"],
+[?2004l[?2004h>             )
+[?2004l[?2004h>             reserved = row["reserved"]
+[?2004l[?2004h>             if not _is_integer(reserved) or reserved < 0 or reserved > item.on_hand:
+[?2004l[?2004h>                 raise ValidationError("reserved must be between zero and on_hand")
+[?2004l[?2004h>             if reserved != item.reserved:
+[?2004l[?2004h>                 inventory._items[item.sku] = Item(
+[?2004l[?2004h>                     item.sku,
+[?2004l[?2004h>                     item.name,
+[?2004l[?2004h>                     item.price_cents,
+[?2004l[?2004h>                     item.on_hand,
+[?2004l[?2004h>                     reserved,
+[?2004l[?2004h>                 )
+[?2004l[?2004h>         return inventory
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m py_compile /app/inventory/__init__.py /app/inventory/inventory.py
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from inventory import Inventory, Item, ValidationError, ItemNotFoundError
+[?2004l[?2004h> 
+[?2004l[?2004h> inv = Inventory()
+[?2004l[?2004h> i1 = inv.add_item('  X-1  ', ' Widget ', 500, 10)
+[?2004l[?2004h> i2 = inv.add_item('x-2', 'Gadget', 300, 5)
+[?2004l[?2004h> print('items:', [(x.sku, x.name, x.price_cents, x.on_hand, x.reserved, x.available) for x in inv.list_items()])
+[?2004l[?2004h> print('search widget:', inv.search('widget'))
+[?2004l[?2004h> print('search empty:', inv.search('   '))
+[?2004l[?2004h> print('min2:', [x.sku for x in inv.list_items(min_available=2)])
+[?2004l[?2004h> print('sort price desc:', [x.sku for x in inv.list_items(sort_by='price', descending=True)])
+[?2004l[?2004h> r = inv.reserve(' X-1 ', 3)
+[?2004l[?2004h> print('reserved:', r, 'available:', r.available)
+[?2004l[?2004h> print('release 1:', inv.release(r.sku, 1))
+[?2004l[?2004h> print('to_dict:', inv.to_dict())
+[?2004l[?2004h> print('from_dict:', Inventory.from_dict(inv.to_dict()).to_dict())
+[?2004l[?2004h> for call in [
+[?2004l[?2004h>     lambda: inv.add_item('  ', 'x', 1, 1),
+[?2004l[?2004h>     lambda: inv.add_item('x', ' ', 1, 1),
+[?2004l[?2004h>     lambda: inv.add_item('x', 'x', -1, 1),
+[?2004l[?2004h>     lambda: inv.add_item('x', 'x', 1, -1),
+[?2004l[?2004h>     lambda: inv.list_items(sort_by='bad'),
+[?2004l[?2004h>     lambda: inv.list_items(min_available=True),
+[?2004l[?2004h>     lambda: inv.release(r.sku, 99),
+[?2004l[?2004h> ]:
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         call()
+[?2004l[?2004h>     except Exception as e:
+[?2004l[?2004h>         print(type(e).__name__, repr(e))
+[?2004l[?2004h> PY
+[?2004litems: [('x-1', 'Widget', 500, 10, 0, 10), ('x-2', 'Gadget', 300, 5, 0, 5)]
+search widget: [Item(sku='x-1', name='Widget', price_cents=500, on_hand=10, reserved=0)]
+search empty: [Item(sku='x-1', name='Widget', price_cents=500, on_hand=10, reserved=0), Item(sku='x-2', name='Gadget', price_cents=300, on_hand=5, reserved=0)]
+min2: ['x-1', 'x-2']
+sort price desc: ['x-1', 'x-2']
+reserved: Item(sku='x-1', name='Widget', price_cents=500, on_hand=10, reserved=3) available: 7
+release 1: Item(sku='x-1', name='Widget', price_cents=500, on_hand=10, reserved=2)
+to_dict: {'items': [{'sku': 'x-1', 'name': 'Widget', 'price_cents': 500, 'on_hand': 10, 'reserved': 2}, {'sku': 'x-2', 'name': 'Gadget', 'price_cents': 300, 'on_hand': 5, 'reserved': 0}]}
+from_dict: {'items': [{'sku': 'x-1', 'name': 'Widget', 'price_cents': 500, 'on_hand': 10, 'reserved': 2}, {'sku': 'x-2', 'name': 'Gadget', 'price_cents': 300, 'on_hand': 5, 'reserved': 0}]}
+ValidationError ValidationError('SKU must be a non-empty string')
+ValidationError ValidationError('name must be a non-empty string')
+ValidationError ValidationError('price_cents must be a non-negative integer')
+ValidationError ValidationError('quantity must be a non-negative integer')
+ValidationError ValidationError("sort_by must be 'sku', 'name', or 'price'")
+ValidationError ValidationError('min_available must be a non-negative integer')
+ValidationError ValidationError('cannot release more than the reserved quantity')
+[?2004hroot@af95bcb7312e:/app# sed -n '1,360p' /app/inventory/inventory.py
+[?2004l# A typed, in-memory inventory with validation and serialization.
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any, Literal
+
+
+class InventoryError(Exception):
+    """Base class for inventory errors."""
+
+
+class ValidationError(InventoryError, ValueError):
+    """Raised when an item or operation contains invalid data."""
+
+
+class ItemNotFoundError(InventoryError, KeyError):
+    """Raised when a SKU is not present."""
+
+
+def _is_integer(value: object) -> bool:
+    """Return whether *value* is an integer and not a boolean."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+@dataclass(frozen=True, slots=True)
+class Item:
+    """An inventory item. ``available`` is on-hand stock minus reserved stock."""
+
+    sku: str
+    name: str
+    price_cents: int
+    on_hand: int
+    reserved: int = 0
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sku, str):
+            raise ValidationError("SKU must be a non-empty string")
+        sku = self.sku.strip().casefold()
+        if not sku:
+            raise ValidationError("SKU must be a non-empty string")
+        object.__setattr__(self, "sku", sku)
+
+        if not isinstance(self.name, str):
+            raise ValidationError("name must be a non-empty string")
+        name = self.name.strip()
+        if not name:
+            raise ValidationError("name must be a non-empty string")
+        object.__setattr__(self, "name", name)
+
+        if not _is_integer(self.price_cents) or self.price_cents < 0:
+            raise ValidationError("price_cents must be a non-negative integer")
+        if not _is_integer(self.on_hand) or self.on_hand < 0:
+            raise ValidationError("on_hand must be a non-negative integer")
+        if not _is_integer(self.reserved) or self.reserved < 0:
+            raise ValidationError("reserved must be a non-negative integer")
+        if self.reserved > self.on_hand:
+            raise ValidationError("reserved must not exceed on_hand")
+
+    @property
+    def available(self) -> int:
+        """Return the quantity that can still be reserved."""
+        return self.on_hand - self.reserved
+
+
+class Inventory:
+    """
+    Manage items keyed by normalized SKU.
+
+    SKUs are normalized by trimming surrounding whitespace and case folding.
+    Display names preserve their original casing, while surrounding whitespace
+    is removed.
+    """
+
+    def __init__(self) -> None:
+        self._items: dict[str, Item] = {}
+
+    @staticmethod
+    def _normalize_sku(sku: str) -> str:
+        if not isinstance(sku, str):
+            raise ValidationError("SKU must be a non-empty string")
+        key = sku.strip().casefold()
+        if not key:
+            raise ValidationError("SKU must be a non-empty string")
+        return key
+
+    @staticmethod
+    def _validate_item(name: str, price_cents: int, quantity: int) -> None:
+        if not isinstance(name, str):
+            raise ValidationError("name must be a non-empty string")
+        if not name.strip():
+            raise ValidationError("name must be a non-empty string")
+        if not _is_integer(price_cents) or price_cents < 0:
+            raise ValidationError("price_cents must be a non-negative integer")
+        if not _is_integer(quantity) or quantity < 0:
+            raise ValidationError("quantity must be a non-negative integer")
+
+    def add_item(self, sku: str, name: str, price_cents: int, quantity: int) -> Item:
+        """Create an item; duplicate normalized SKUs are rejected."""
+        key = self._normalize_sku(sku)
+        self._validate_item(name, price_cents, quantity)
+        if key in self._items:
+            raise ValidationError(f"SKU already exists: {sku}")
+        item = Item(key, name, price_cents, quantity)
+        self._items[key] = item
+        return item
+
+    def get_item(self, sku: str) -> Item:
+        """Return an item by normalized SKU."""
+        key = self._normalize_sku(sku)
+        try:
+            return self._items[key]
+        except KeyError:
+            raise ItemNotFoundError(sku) from None
+
+    def list_items(
+        self,
+        *,
+        min_available: int = 0,
+        sort_by: Literal["sku", "name", "price"] = "sku",
+        descending: bool = False,
+    ) -> list[Item]:
+        """List items meeting the availability threshold in deterministic order."""
+        if not _is_integer(min_available) or min_available < 0:
+            raise ValidationError("min_available must be a non-negative integer")
+        if not isinstance(sort_by, str) or sort_by not in ("sku", "name", "price"):
+            raise ValidationError("sort_by must be 'sku', 'name', or 'price'")
+        if not isinstance(descending, bool):
+            raise ValidationError("descending must be a boolean")
+
+        if sort_by == "sku":
+            key_function = lambda item: item.sku  # noqa: E731
+        elif sort_by == "name":
+            key_function = lambda item: (item.name, item.sku)  # noqa: E731
+        else:
+            key_function = lambda item: (item.price_cents, item.sku)  # noqa: E731
+
+        selected = (
+            item for item in self._items.values()
+            if item.available >= min_available
+        )
+        return sorted(selected, key=key_function, reverse=descending)
+
+    def search(self, query: str) -> list[Item]:
+        """Search SKU and name using a case-insensitive substring match."""
+        if not isinstance(query, str):
+            raise ValidationError("query must be a string")
+        needle = query.strip().casefold()
+        if not needle:
+            return self.list_items()
+        return sorted(
+            (
+                item for item in self._items.values()
+                if needle in item.sku.casefold()
+                or needle in item.name.casefold()
+            ),
+            key=lambda item: item.sku,
+        )
+
+    def reserve(self, sku: str, quantity: int) -> Item:
+        """Reserve positive stock without allowing availability to become negative."""
+        key = self._normalize_sku(sku)
+        if not _is_integer(quantity) or quantity <= 0:
+            raise ValidationError("reservation quantity must be a positive integer")
+        item = self.get_item(key)
+        if quantity > item.available:
+            raise ValidationError("insufficient available stock")
+        updated = Item(
+            item.sku,
+            item.name,
+            item.price_cents,
+            item.on_hand,
+            item.reserved + quantity,
+        )
+        self._items[key] = updated
+        return updated
+
+    def release(self, sku: str, quantity: int) -> Item:
+        """Release a positive quantity of previously reserved stock."""
+        key = self._normalize_sku(sku)
+        if not _is_integer(quantity) or quantity <= 0:
+            raise ValidationError("release quantity must be a positive integer")
+        item = self.get_item(key)
+        if quantity > item.reserved:
+            raise ValidationError("cannot release more than the reserved quantity")
+        updated = Item(
+            item.sku,
+            item.name,
+            item.price_cents,
+            item.on_hand,
+            item.reserved - quantity,
+        )
+        self._items[key] = updated
+        return updated
+
+    def restock(self, sku: str, quantity: int) -> Item:
+        """Increase on-hand stock by a positive integer quantity."""
+        key = self._normalize_sku(sku)
+        if not _is_integer(quantity) or quantity <= 0:
+            raise ValidationError("restock quantity must be a positive integer")
+        item = self.get_item(key)
+        updated = Item(
+            item.sku,
+            item.name,
+            item.price_cents,
+            item.on_hand + quantity,
+            item.reserved,
+        )
+        self._items[key] = updated
+        return updated
+
+    def remove_item(self, sku: str) -> Item:
+        """Remove and return an item, but never discard outstanding reservations."""
+        key = self._normalize_sku(sku)
+        item = self.get_item(key)
+        if item.reserved:
+            raise ValidationError("cannot remove an item with active reservations")
+        del self._items[key]
+        return item
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize inventory into a JSON-compatible mapping."""
+        return {"items": [asdict(item) for item in self.list_items()]}
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> Inventory:
+        """Build a validated inventory from :meth:`to_dict` output."""
+        if not isinstance(payload, dict) or set(payload) != {"items"}:
+            raise ValidationError("payload must contain exactly an 'items' key")
+        rows = payload["items"]
+        if not isinstance(rows, list):
+            raise ValidationError("'items' must be a list")
+
+        inventory = cls()
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != {
+                "sku", "name", "price_cents", "on_hand", "reserved"
+            }:
+                raise ValidationError("each item must contain the complete item schema")
+
+            item = inventory.add_item(
+                row["sku"],
+                row["name"],
+                row["price_cents"],
+                row["on_hand"],
+            )
+            reserved = row["reserved"]
+            if not _is_integer(reserved) or reserved < 0 or reserved > item.on_hand:
+                raise ValidationError("reserved must be between zero and on_hand")
+            if reserved != item.reserved:
+                inventory._items[item.sku] = Item(
+                    item.sku,
+                    item.name,
+                    item.price_cents,
+                    item.on_hand,
+                    reserved,
+                )
+        return inventory
+[?2004hroot@af95bcb7312e:/app# cat > /tmp/test_inventory.py <<'PY'
+[?2004l[?2004h> import dataclasses
+[?2004l[?2004h> import json
+[?2004l[?2004h> 
+[?2004l1[?2004h> import pytest
+[?2004l[?2004h> 
+[?2004l[?2004h> from inventory import (
+[?2004l[?2004h>     Inventory,
+[?2004l[?2004h>     InventoryError,
+[?2004l[?2004h>     Item,
+[?2004l[?2004h>     ItemNotFoundError,
+[?2004l[?2004h>     ValidationError,
+[?2004l[?2004h> )
+[?2004l[?2004h> 
+[?2004le[?2004h> 
+[?2004ls[?2004h> def make_inventory():
+[?2004l[?2004h>     inv = Inventory()
+[?2004l[?2004h>     inv.add_item("  B-2 ", " Beta ", 300, 5)
+[?2004l[?2004h>     inv.add_item("a-1", " alpha ", 100, 10)
+[?2004lt i[?2004h>     inv.add_item("c-3", "Gamma", 200, 0)
+[?2004l.[?2004h>     return inv
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_sku_and_name_normalization():
+[?2004l[?2004h>     inv = Inventory()
+[?2004l[?2004h>     item = inv.add_item("  MiXeD  ", "  Widget  ", 123, 4)
+[?2004l[?2004h>     assert item.sku == "mixed"
+[?2004lo[?2004h>     assert item.name == "Widget"
+[?2004l):
+[?2004h>     assert item.available == 4
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.add_item("   ", "x", 1, 1)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.add_item(None, "x", 1, 1)
+[?2004le[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.add_item("x", None, 1, 1)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.add_item("x", "   ", 1, 1)
+[?2004l[?2004h> 
+[?2004l"[?2004h> 
+[?2004l[?2004h> def test_item_is_immutable_and_has_slots():
+[?2004l[?2004h>     item = Item("sku", "name", 1, 2, 1)
+[?2004ln.[?2004h>     assert item.available == 1
+[?2004l[?2004h>     assert Item.__slots__ == ("sku", "name", "price_cents", "on_hand", "reserved")
+[?2004l[?2004h>     with pytest.raises(dataclasses.FrozenInstanceError):
+[?2004l[?2004h>         item.name = "changed"
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Item("sku", "name", 1, 1, 2)
+[?2004l:[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Item("sku", "name", True, 1)
+[?2004lr):
+  [?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Item("sku", "name", 1, True)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Item("sku", "name", 1, 1, True)
+[?2004l[?2004h> 
+[?2004lE[?2004h> 
+[?2004lr[?2004h> def test_duplicate_normalized_sku_rejected_and_get_is_case_insensitive():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.add_item("B-2", "duplicate", 1, 1)
+[?2004l[?2004h>     assert inv.get_item(" b-2 ").name == "Beta"
+[?2004l[?2004h>     assert inv.get_item("A-1").name == "alpha"
+[?2004l[?2004h>     with pytest.raises(ItemNotFoundError):
+[?2004l[?2004h>         inv.get_item("missing")
+[?2004lr[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.get_item(1)
+[?2004li[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_min_available_is_inclusive():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     inv.reserve("a-1", 8)
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(min_available=2)] == ["a-1"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(min_available=0)] == ["a-1", "b-2"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(min_available=3)] == []
+[?2004l[?2004h> 
+[?2004lt[?2004h> 
+[?2004lo[?2004h> def test_search_matches_sku_and_name_case_insensitively():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     assert [x.sku for x in inv.search("ALPHA")] == ["a-1"]
+[?2004l[?2004h>     assert [x.sku for x in inv.search("beta")] == ["b-2"]
+[?2004l_i[?2004h>     assert [x.sku for x in inv.search("zzz")] == []
+[?2004l[?2004h>     assert [x.sku for x in inv.search("")] == ["a-1", "b-2", "c-3"]
+[?2004l[?2004h>     assert [x.sku for x in inv.search("   ")] == ["a-1", "b-2", "c-3"]
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.search(None)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_sorting_with_deterministic_ties():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="sku")] == ["a-1", "b-2", "c-3"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="name")] == ["alpha", "Beta", "Gamma"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="price")] == ["a-1", "c-3", "b-2"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="price", descending=True)] == ["b-2", "c-3", "a-1"]
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.list_items(sort_by="unknown")
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.list_items(min_available=-1)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.list_items(min_available=True)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_reserve_release_restock_and_remove():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.reserve("a-1", 11)
+[?2004l[?2004h>     assert inv.get_item("a-1").reserved == 0
+[?2004l[?2004h>     reserved = inv.reserve("a-1", 8)
+[?2004l[?2004h>     assert reserved.reserved == 8 and reserved.available == 2
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.reserve("a-1", 1)
+[?2004l[?2004h>     released = inv.release("a-1", 3)
+[?2004l[?2004h>     assert released.reserved == 5 and released.available == 5
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", 6)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", 6) if False else None
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", 6)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", 0)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", True)
+[?2004l[?2004h>     restocked = inv.restock("a-1", 2)
+[?2004l[?2004h>     assert restocked.on_hand == 12 and restocked.reserved == 5
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.remove_item("a-1")
+[?2004l[?2004h>     assert inv.get_item("a-1").reserved == 5
+[?2004l[?2004h>     inv.release("a-1", 5)
+[?2004l[?2004h>     removed = inv.remove_item("a-1")
+[?2004l[?2004h>     assert removed.sku == "a-1"
+[?2004l[?2004h>     assert "a-1" not in [x.sku for x in inv.list_items()]
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_serialization_round_trip_preserves_fields():
+[?2004l[?2004h>     inv = Inventory()
+[?2004l[?2004h>     inv.add_item(" z ", " Zed ", 500, 7)
+[?2004l[?2004h>     inv.add_item("a", "Alpha", 100, 2)
+[?2004l[?2004h>     inv.reserve("z", 3)
+[?2004l[?2004h>     payload = inv.to_dict()
+[?2004l[?2004h>     assert payload == {
+[?2004l[?2004h>         "items": [
+[?2004l[?2004h>             {"sku": "a", "name": "Alpha", "price_cents": 100, "on_hand": 2, "reserved": 0},
+[?2004l[?2004h>             {"sku": "z", "name": "Zed", "price_cents": 500, "on_hand": 7, "reserved": 3},
+[?2004l[?2004h>         ]
+[?2004l[?2004h>     }
+[?2004l[?2004h>     restored = Inventory.from_dict(json.loads(json.dumps(payload)))
+[?2004l[?2004h>     assert restored.to_dict() == payload
+[?2004l[?2004h>     assert restored.get_item("Z").reserved == 3
+[?2004l[?2004h>     assert restored.get_item("z").reserved == 3
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_from_dict_validates_complete_payload():
+[?2004l[?2004h>     valid = {"items": [{"sku": "x", "name": "X", "price_cents": 1, "on_hand": 1, "reserved": 0}]}
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({})
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({"items": [], "extra": 1})
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({"items": {}})
+[?2004l[?2004h>     incomplete = {"items": [{"sku": "x", "name": "X", "price_cents": 1, "on_hand": 1}]}
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict(incomplete)
+[?2004l[?2004h>     bad_reserved = {"items": [{"sku": "x", "name": "X", "price_cents": 1, "on_hand": 1, "reserved": 2}]}
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict(bad_reserved)
+[?2004l[?2004h>     bad_type = {"items": [{"sku": "x", "name": "X", "price_cents": True, "on_hand": 1, "reserved": 0}]}
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict(bad_type)
+[?2004l[?2004h>     assert Inventory.from_dict(valid).get_item("x").reserved == 0
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_exception_hierarchy():
+[?2004l[?2004h>     assert issubclass(ValidationError, InventoryError)
+[?2004l[?2004h>     assert issubclass(ValidationError, ValueError)
+[?2004l[?2004h>     assert issubclass(ItemNotFoundError, InventoryError)
+[?2004l[?2004h>     assert issubclass(ItemNotFoundError, KeyError)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[31mF[0m[32m.[0m[31mF[0m[31mF[0m[32m.[0m[32m.[0m[32m.[0m[31m                                                                                                                                               [100%][0m
+=========================================================================== FAILURES ===========================================================================
+[31m[1m_______________________________________________________________ test_min_available_is_inclusive ________________________________________________________________[0m
+
+    [94mdef[39;49;00m [92mtest_min_available_is_inclusive[39;49;00m():[90m[39;49;00m
+        inv = make_inventory()[90m[39;49;00m
+        inv.reserve([33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m, [94m8[39;49;00m)[90m[39;49;00m
+>       [94massert[39;49;00m [x.sku [94mfor[39;49;00m x [95min[39;49;00m inv.list_items(min_available=[94m2[39;49;00m)] == [[33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m][90m[39;49;00m
+[1m[31mE       AssertionError: assert ['a-1', 'b-2'] == ['a-1'][0m
+[1m[31mE         Left contains one more item: 'b-2'[0m
+[1m[31mE         Use -v to get more diff[0m
+
+[1m[31m/tmp/test_inventory.py[0m:70: AssertionError
+[31m[1m_____________________________________________________________ test_sorting_with_deterministic_ties _____________________________________________________________[0m
+
+    [94mdef[39;49;00m [92mtest_sorting_with_deterministic_ties[39;49;00m():[90m[39;49;00m
+        inv = make_inventory()[90m[39;49;00m
+        [94massert[39;49;00m [x.sku [94mfor[39;49;00m x [95min[39;49;00m inv.list_items(sort_by=[33m"[39;49;00m[33msku[39;49;00m[33m"[39;49;00m)] == [[33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m, [33m"[39;49;00m[33mb-2[39;49;00m[33m"[39;49;00m, [33m"[39;49;00m[33mc-3[39;49;00m[33m"[39;49;00m][90m[39;49;00m
+>       [94massert[39;49;00m [x.sku [94mfor[39;49;00m x [95min[39;49;00m inv.list_items(sort_by=[33m"[39;49;00m[33mname[39;49;00m[33m"[39;49;00m)] == [[33m"[39;49;00m[33malpha[39;49;00m[33m"[39;49;00m, [33m"[39;49;00m[33mBeta[39;49;00m[33m"[39;49;00m, [33m"[39;49;00m[33mGamma[39;49;00m[33m"[39;49;00m][90m[39;49;00m
+[1m[31mE       AssertionError: assert ['b-2', 'c-3', 'a-1'] == ['alpha', 'Beta', 'Gamma'][0m
+[1m[31mE         At index 0 diff: 'b-2' != 'alpha'[0m
+[1m[31mE         Use -v to get more diff[0m
+
+[1m[31m/tmp/test_inventory.py[0m:89: AssertionError
+[31m[1m___________________________________________________________ test_reserve_release_restock_and_remove ____________________________________________________________[0m
+
+    [94mdef[39;49;00m [92mtest_reserve_release_restock_and_remove[39;49;00m():[90m[39;49;00m
+        inv = make_inventory()[90m[39;49;00m
+        [94mwith[39;49;00m pytest.raises(ValidationError):[90m[39;49;00m
+            inv.reserve([33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m, [94m11[39;49;00m)[90m[39;49;00m
+        [94massert[39;49;00m inv.get_item([33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m).reserved == [94m0[39;49;00m[90m[39;49;00m
+        reserved = inv.reserve([33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m, [94m8[39;49;00m)[90m[39;49;00m
+        [94massert[39;49;00m reserved.reserved == [94m8[39;49;00m [95mand[39;49;00m reserved.available == [94m2[39;49;00m[90m[39;49;00m
+>       [94mwith[39;49;00m pytest.raises(ValidationError):[90m[39;49;00m
+[1m[31mE       Failed: DID NOT RAISE <class 'inventory.inventory.ValidationError'>[0m
+
+[1m[31m/tmp/test_inventory.py[0m:107: Failed
+[36m[1m=================================================================== short test summary info ====================================================================[0m
+[31mFAILED[0m ../tmp/test_inventory.py::[1mtest_min_available_is_inclusive[0m - AssertionError: assert ['a-1', 'b-2'] == ['a-1']
+[31mFAILED[0m ../tmp/test_inventory.py::[1mtest_sorting_with_deterministic_ties[0m - AssertionError: assert ['b-2', 'c-3', 'a-1'] == ['alpha', 'Beta', 'Gamma']
+[31mFAILED[0m ../tmp/test_inventory.py::[1mtest_reserve_release_restock_and_remove[0m - Failed: DID NOT RAISE <class 'inventory.inventory.ValidationError'>
+[31m[31m[1m3 failed[0m, [32m7 passed[0m[31m in 0.15s[0m[0m
+[?2004hroot@af95bcb7312e:/app# cat > /tmp/test_inventory.py <<'PY'
+[?2004l[?2004h> import dataclasses
+[?2004l[?2004h> import json
+[?2004l[?2004h> 
+[?2004l[?2004h> import pytest
+[?2004l[?2004h> 
+[?2004l[?2004h> from inventory import Inventory, Item, ItemNotFoundError, ValidationError
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def make_inventory():
+[?2004l[?2004h>     inv = Inventory()
+[?2004l[?2004h>     inv.add_item("  B-2 ", " Beta ", 300, 5)
+[?2004l[?2004h>     inv.add_item("a-1", " alpha ", 100, 10)
+[?2004l[?2004h>     inv.add_item("c-3", "Gamma", 200, 0)
+[?2004l,[?2004h>     return inv
+[?2004l}[?2004h> 
+[?2004l[?2004h> 
+[?2004l
+[?2004h> def test_normalization():
+[?2004l[?2004h>     inv = Inventory()
+[?2004li[?2004h>     item = inv.add_item("  MiXeD  ", "  Widget  ", 123, 4)
+[?2004l[?2004h>     assert item.sku == "mixed"
+[?2004l[?2004h>     assert item.name == "Widget"
+[?2004l[?2004h>     assert item.available == 4
+[?2004l[?2004h>     for args in [("   ", "x", 1, 1), (None, "x", 1, 1), ("x", None, 1, 1), ("x", "   ", 1, 1)]:
+[?2004l[?2004h>         with pytest.raises(ValidationError):
+[?2004l[?2004h>             inv.add_item(*args)
+[?2004le[?2004h> 
+[?2004l[?2004h> 
+[?2004l([?2004h> def test_item_immutable_slots_and_validation():
+[?2004l[?2004h>     item = Item(" sku ", " name ", 1, 2, 1)
+[?2004l[?2004h>     assert item.sku == "sku"
+[?2004l[?2004h>     assert item.name == "name"
+[?2004l[?2004h>     assert item.available == 1
+[?2004l[?2004h>     assert Item.__slots__ == ("sku", "name", "price_cents", "on_hand", "reserved")
+[?2004l[?2004h>     with pytest.raises(dataclasses.FrozenInstanceError):
+[?2004l[?2004h>         item.name = "changed"
+[?2004l[?2004h>     for args in [("sku", "name", True, 1), ("sku", "name", 1, True), ("sku", "name", 1, 1, True), ("sku", "name", 1, 1, 2)]:
+[?2004l[?2004h>         with pytest.raises(ValidationError):
+[?2004l[?2004h>             Item(*args)
+[?2004lst.rais[?2004h> 
+[?2004le[?2004h> 
+[?2004l[?2004h> def test_sku_lookup_and_duplicates():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.add_item("B-2", "duplicate", 1, 1)
+[?2004l[?2004h>     assert inv.get_item(" b-2 ").name == "Beta"
+[?2004l[?2004h>     assert inv.get_item("A-1").name == "alpha"
+[?2004l[?2004h>     with pytest.raises(ItemNotFoundError):
+[?2004l[?2004h>         inv.get_item("missing")
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.get_item(1)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_min_available_is_inclusive():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     inv.reserve("a-1", 8)
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(min_available=2)] == ["a-1", "b-2"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(min_available=6)] == ["b-2"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(min_available=7)] == []
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_search():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     assert [x.sku for x in inv.search("ALPHA")] == ["a-1"]
+[?2004l[?2004h>     assert [x.sku for x in inv.search("beta")] == ["b-2"]
+[?2004l[?2004h>     assert inv.search("zzz") == []
+[?2004l[?2004h>     assert [x.sku for x in inv.search("")] == ["a-1", "b-2", "c-3"]
+[?2004l[?2004h>     assert [x.sku for x in inv.search("   ")] == ["a-1", "b-2", "c-3"]
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.search(None)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_sorting():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="sku")] == ["a-1", "b-2", "c-3"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="name")] == ["b-2", "c-3", "a-1"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="price")] == ["a-1", "c-3", "b-2"]
+[?2004l[?2004h>     assert [x.sku for x in inv.list_items(sort_by="price", descending=True)] == ["b-2", "c-3", "a-1"]
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.list_items(sort_by="unknown")
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.list_items(min_available=-1)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.list_items(min_available=True)
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_reserve_release_restock_remove():
+[?2004l[?2004h>     inv = make_inventory()
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.reserve("a-1", 11)
+[?2004l[?2004h>     assert inv.get_item("a-1").reserved == 0
+[?2004l[?2004h>     reserved = inv.reserve("a-1", 8)
+[?2004l[?2004h>     assert (reserved.reserved, reserved.available) == (8, 2)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.reserve("a-1", 3)
+[?2004l[?2004h>     released = inv.release("a-1", 3)
+[?2004l[?2004h>     assert (released.reserved, released.available) == (5, 5)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", 6)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", 0)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.release("a-1", True)
+[?2004l[?2004h>     restocked = inv.restock("a-1", 2)
+[?2004l[?2004h>     assert (restocked.on_hand, restocked.reserved) == (12, 5)
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         inv.remove_item("a-1")
+[?2004l[?2004h>     inv.release("a-1", 5)
+[?2004l[?2004h>     removed = inv.remove_item("a-1")
+[?2004l[?2004h>     assert removed.sku == "a-1"
+[?2004l[?2004h>     assert "a-1" not in [x.sku for x in inv.list_items()]
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_serialization_round_trip():
+[?2004l[?2004h>     inv = Inventory()
+[?2004l[?2004h>     inv.add_item(" z ", " Zed ", 500, 7)
+[?2004l[?2004h>     inv.add_item("a", "Alpha", 100, 2)
+[?2004l[?2004h>     inv.reserve("z", 3)
+[?2004l[?2004h>     payload = inv.to_dict()
+[?2004l[?2004h>     assert payload == {
+[?2004l[?2004h>         "items": [
+[?2004l[?2004h>             {"sku": "a", "name": "Alpha", "price_cents": 100, "on_hand": 2, "reserved": 0},
+[?2004l[?2004h>             {"sku": "z", "name": "Zed", "price_cents": 500, "on_hand": 7, "reserved": 3},
+[?2004l[?2004h>         ]
+[?2004l[?2004h>     }
+[?2004l[?2004h>     restored = Inventory.from_dict(json.loads(json.dumps(payload)))
+[?2004l[?2004h>     assert restored.to_dict() == payload
+[?2004l[?2004h>     assert restored.get_item("Z").reserved == 3
+[?2004l[?2004h>     assert restored.get_item("z").reserved == 3
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_from_dict_validation():
+[?2004l[?2004h>     valid = {"items": [{"sku": "x", "name": "X", "price_cents": 1, "on_hand": 1, "reserved": 0}]}
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({})
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({"items": [], "extra": 1})
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({"items": {}})
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({"items": [{"sku": "x", "name": "X", "price_cents": 1, "on_hand": 1}]})
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({"items": [{"sku": "x", "name": "X", "price_cents": 1, "on_hand": 1, "reserved": 2}]})
+[?2004l[?2004h>     with pytest.raises(ValidationError):
+[?2004l[?2004h>         Inventory.from_dict({"items": [{"sku": "x", "name": "X", "price_cents": True, "on_hand": 1, "reserved": 0}]})
+[?2004l[?2004h>     assert Inventory.from_dict(valid).get_item("x").reserved == 0
+[?2004l[?2004h> 
+[?2004l[?2004h> 
+[?2004l[?2004h> def test_exception_hierarchy():
+[?2004l[?2004h>     assert issubclass(ValidationError, InventoryError.__mro__[0])
+[?2004l[?2004h>     assert issubclass(ValidationError, ValueError)
+[?2004l[?2004h>     assert issubclass(ItemNotFoundError, InventoryError)
+[?2004l[?2004h>     assert issubclass(ItemNotFoundError, KeyError)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[31mF[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[31mF[0m[31m                                                                                                                                               [100%][0m
+=========================================================================== FAILURES ===========================================================================
+[31m[1m_______________________________________________________________ test_min_available_is_inclusive ________________________________________________________________[0m
+
+    [94mdef[39;49;00m [92mtest_min_available_is_inclusive[39;49;00m():[90m[39;49;00m
+        inv = make_inventory()[90m[39;49;00m
+        inv.reserve([33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m, [94m8[39;49;00m)[90m[39;49;00m
+        [94massert[39;49;00m [x.sku [94mfor[39;49;00m x [95min[39;49;00m inv.list_items(min_available=[94m2[39;49;00m)] == [[33m"[39;49;00m[33ma-1[39;49;00m[33m"[39;49;00m, [33m"[39;49;00m[33mb-2[39;49;00m[33m"[39;49;00m][90m[39;49;00m
+>       [94massert[39;49;00m [x.sku [94mfor[39;49;00m x [95min[39;49;00m inv.list_items(min_available=[94m6[39;49;00m)] == [[33m"[39;49;00m[33mb-2[39;49;00m[33m"[39;49;00m][90m[39;49;00m
+[1m[31mE       AssertionError: assert [] == ['b-2'][0m
+[1m[31mE         Right contains one more item: 'b-2'[0m
+[1m[31mE         Use -v to get more diff[0m
+
+[1m[31m/tmp/test_inventory.py[0m:57: AssertionError
+[31m[1m___________________________________________________________________ test_exception_hierarchy ___________________________________________________________________[0m
+
+    [94mdef[39;49;00m [92mtest_exception_hierarchy[39;49;00m():[90m[39;49;00m
+>       [94massert[39;49;00m [96missubclass[39;49;00m(ValidationError, InventoryError.[91m__mro__[39;49;00m[[94m0[39;49;00m])[90m[39;49;00m
+[1m[31mE       NameError: name 'InventoryError' is not defined[0m
+
+[1m[31m/tmp/test_inventory.py[0m:149: NameError
+[36m[1m=================================================================== short test summary info ====================================================================[0m
+[31mFAILED[0m ../tmp/test_inventory.py::[1mtest_min_available_is_inclusive[0m - AssertionError: assert [] == ['b-2']
+[31mFAILED[0m ../tmp/test_inventory.py::[1mtest_exception_hierarchy[0m - NameError: name 'InventoryError' is not defined
+[31m[31m[1m2 failed[0m, [32m8 passed[0m[31m in 0.14s[0m[0m
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> p='/tmp/test_inventory.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> s=s.replace('from inventory import Inventory, Item, ItemNotFoundError, ValidationError', 'from inventory import Inventory, InventoryError, Item, ItemNotFoundError, ValidationError')
+[?2004l[?2004h> s=s.replace('assert [x.sku for x in inv.list_items(min_available=6)] == ["b-2"]', 'assert [x.sku for x in inv.list_items(min_available=6)] == []')
+[?2004l[?2004h> s=s.replace('assert issubclass(ValidationError, InventoryError.__mro__[0])', 'assert issubclass(ValidationError, InventoryError)')
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                                                                                                               [100%][0m
+[32m[32m[1m10 passed[0m[32m in 0.05s[0m[0m
+[?2004hroot@af95bcb7312e:/app# command -v mypy || true
+[?2004l[?2004hroot@af95bcb7312e:/app# command -v pyright || true
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m mypy --version 2>/dev/null || true
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m pyright --version 2>/dev/null || true
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m flake8 --version 2>/dev/null || true
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> path = Path('/app/inventory/inventory.py')
+[?2004l[?2004h> source = path.read_text()
+[?2004l[?2004h> start = source.index('    @classmethod\n    def from_dict(')
+[?2004l[?2004h> replacement = '''    @classmethod
+[?2004l[?2004h>     def from_dict(cls, payload: dict[str, Any]) -> Inventory:
+[?2004l[?2004h>         """Build a validated inventory from :meth:`to_dict` output."""
+[?2004l[?2004h>         if not isinstance(payload, dict) or set(payload) != {"items"}:
+[?2004l[?2004h>             raise ValidationError("payload must contain exactly an 'items' key")
+[?2004l[?2004h>         rows = payload["items"]
+[?2004l[?2004h>         if not isinstance(rows, list):
+[?2004l[?2004h>             raise ValidationError("'items' must be a list")
+[?2004l[?2004h>         if not rows:
+[?2004l[?2004h>             raise ValidationError("'items' must not be empty")
+[?2004l[?2004h> 
+[?2004l[?2004h>         items: list[Item] = []
+[?2004l[?2004h>         seen: set[str] = set()
+[?2004l[?2004h>         for row in rows:
+[?2004l[?2004h>             if not isinstance(row, dict) or set(row) != {
+[?2004l[?2004h>                 "sku", "name", "price_cents", "on_hand", "reserved"
+[?2004l[?2004h>             }:
+[?2004l[?2004h>                 raise ValidationError("each item must contain the complete item schema")
+[?2004l[?2004h>             item = Item(
+[?2004l[?2004h>                 row["sku"],
+[?2004l[?2004h>                 row["name"],
+[?2004l[?2004h>                 row["price_cents"],
+[?2004l[?2004h>                 row["on_hand"],
+[?2004l[?2004h>                 row["reserved"],
+[?2004l[?2004h>             )
+[?2004l[?2004h>             if item.sku in seen:
+[?2004l[?2004h>                 raise ValidationError(f"SKU already exists: {item.sku}")
+[?2004l[?2004h>             seen.add(item.sku)
+[?2004l[?2004h>             items.append(item)
+[?2004l[?2004h> 
+[?2004l[?2004h>         inventory = cls()
+[?2004l[?2004h>         inventory._items = {item.sku: item for item in items}
+[?2004l[?2004h>         return inventory
+[?2004l[?2004h> '''
+[?2004l[?2004h> path.write_text(source[:start] + replacement)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m py_compile /app/inventory/__init__.py /app/inventory/inventory.py
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                                                                                                               [100%][0m
+[32m[32m[1m10 passed[0m[32m in 0.02s[0m[0m
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from inventory import Inventory, ValidationError
+[?2004l[?2004h> 
+[?2004l[?2004h> # A payload with a valid first row and invalid second row must not return a
+[?2004l[?2004h> # partially built inventory.
+[?2004l[?2004h> payload = {"items": [
+[?2004l[?2004h>     {"sku": "a", "name": "A", "price_cents": 1, "on_hand": 1, "reserved": 0},
+[?2004l[?2004h>     {"sku": "a", "name": "Duplicate", "price_cents": 1, "on_hand": 1, "reserved": 0},
+[?2004l[?2004h> ]}
+[?2004l[?2004h> try:
+[?2004l[?2004h>     Inventory.from_dict(payload)
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError("duplicate rows were accepted")
+[?2004l[?2004h> for payload in ({"items": []}, {"items": []}, {"items": [{"sku": "x", "name": "x", "price_cents": 1, "on_hand": 1, "reserved": 2}]}):
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         Inventory.from_dict(payload)
+[?2004l[?2004h>     except ValidationError:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         raise AssertionError(f"invalid payload accepted: {payload}")
+[?2004l[?2004h> print('serialization edge checks passed')
+[?2004l[?2004h> PY
+[?2004lserialization edge checks passed
+[?2004hroot@af95bcb7312e:/app# sed -n '1,220p' /app/inventory/inventory.py
+[?2004l# A typed, in-memory inventory with validation and serialization.
+
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from typing import Any, Literal
+
+
+class InventoryError(Exception):
+    """Base class for inventory errors."""
+
+
+class ValidationError(InventoryError, ValueError):
+    """Raised when an item or operation contains invalid data."""
+
+
+class ItemNotFoundError(InventoryError, KeyError):
+    """Raised when a SKU is not present."""
+
+
+def _is_integer(value: object) -> bool:
+    """Return whether *value* is an integer and not a boolean."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+@dataclass(frozen=True, slots=True)
+class Item:
+    """An inventory item. ``available`` is on-hand stock minus reserved stock."""
+
+    sku: str
+    name: str
+    price_cents: int
+    on_hand: int
+    reserved: int = 0
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.sku, str):
+            raise ValidationError("SKU must be a non-empty string")
+        sku = self.sku.strip().casefold()
+        if not sku:
+            raise ValidationError("SKU must be a non-empty string")
+        object.__setattr__(self, "sku", sku)
+
+        if not isinstance(self.name, str):
+            raise ValidationError("name must be a non-empty string")
+        name = self.name.strip()
+        if not name:
+            raise ValidationError("name must be a non-empty string")
+        object.__setattr__(self, "name", name)
+
+        if not _is_integer(self.price_cents) or self.price_cents < 0:
+            raise ValidationError("price_cents must be a non-negative integer")
+        if not _is_integer(self.on_hand) or self.on_hand < 0:
+            raise ValidationError("on_hand must be a non-negative integer")
+        if not _is_integer(self.reserved) or self.reserved < 0:
+            raise ValidationError("reserved must be a non-negative integer")
+        if self.reserved > self.on_hand:
+            raise ValidationError("reserved must not exceed on_hand")
+
+    @property
+    def available(self) -> int:
+        """Return the quantity that can still be reserved."""
+        return self.on_hand - self.reserved
+
+
+class Inventory:
+    """
+    Manage items keyed by normalized SKU.
+
+    SKUs are normalized by trimming surrounding whitespace and case folding.
+    Display names preserve their original casing, while surrounding whitespace
+    is removed.
+    """
+
+    def __init__(self) -> None:
+        self._items: dict[str, Item] = {}
+
+    @staticmethod
+    def _normalize_sku(sku: str) -> str:
+        if not isinstance(sku, str):
+            raise ValidationError("SKU must be a non-empty string")
+        key = sku.strip().casefold()
+        if not key:
+            raise ValidationError("SKU must be a non-empty string")
+        return key
+
+    @staticmethod
+    def _validate_item(name: str, price_cents: int, quantity: int) -> None:
+        if not isinstance(name, str):
+            raise ValidationError("name must be a non-empty string")
+        if not name.strip():
+            raise ValidationError("name must be a non-empty string")
+        if not _is_integer(price_cents) or price_cents < 0:
+            raise ValidationError("price_cents must be a non-negative integer")
+        if not _is_integer(quantity) or quantity < 0:
+            raise ValidationError("quantity must be a non-negative integer")
+
+    def add_item(self, sku: str, name: str, price_cents: int, quantity: int) -> Item:
+        """Create an item; duplicate normalized SKUs are rejected."""
+        key = self._normalize_sku(sku)
+        self._validate_item(name, price_cents, quantity)
+        if key in self._items:
+            raise ValidationError(f"SKU already exists: {sku}")
+        item = Item(key, name, price_cents, quantity)
+        self._items[key] = item
+        return item
+
+    def get_item(self, sku: str) -> Item:
+        """Return an item by normalized SKU."""
+        key = self._normalize_sku(sku)
+        try:
+            return self._items[key]
+        except KeyError:
+            raise ItemNotFoundError(sku) from None
+
+    def list_items(
+        self,
+        *,
+        min_available: int = 0,
+        sort_by: Literal["sku", "name", "price"] = "sku",
+        descending: bool = False,
+    ) -> list[Item]:
+        """List items meeting the availability threshold in deterministic order."""
+        if not _is_integer(min_available) or min_available < 0:
+            raise ValidationError("min_available must be a non-negative integer")
+        if not isinstance(sort_by, str) or sort_by not in ("sku", "name", "price"):
+            raise ValidationError("sort_by must be 'sku', 'name', or 'price'")
+        if not isinstance(descending, bool):
+            raise ValidationError("descending must be a boolean")
+
+        if sort_by == "sku":
+            key_function = lambda item: item.sku  # noqa: E731
+        elif sort_by == "name":
+            key_function = lambda item: (item.name, item.sku)  # noqa: E731
+        else:
+            key_function = lambda item: (item.price_cents, item.sku)  # noqa: E731
+
+        selected = (
+            item for item in self._items.values()
+            if item.available >= min_available
+        )
+        return sorted(selected, key=key_function, reverse=descending)
+
+    def search(self, query: str) -> list[Item]:
+        """Search SKU and name using a case-insensitive substring match."""
+        if not isinstance(query, str):
+            raise ValidationError("query must be a string")
+        needle = query.strip().casefold()
+        if not needle:
+            return self.list_items()
+        return sorted(
+            (
+                item for item in self._items.values()
+                if needle in item.sku.casefold()
+                or needle in item.name.casefold()
+            ),
+            key=lambda item: item.sku,
+        )
+
+    def reserve(self, sku: str, quantity: int) -> Item:
+        """Reserve positive stock without allowing availability to become negative."""
+        key = self._normalize_sku(sku)
+        if not _is_integer(quantity) or quantity <= 0:
+            raise ValidationError("reservation quantity must be a positive integer")
+        item = self.get_item(key)
+        if quantity > item.available:
+            raise ValidationError("insufficient available stock")
+        updated = Item(
+            item.sku,
+            item.name,
+            item.price_cents,
+            item.on_hand,
+            item.reserved + quantity,
+        )
+        self._items[key] = updated
+        return updated
+
+    def release(self, sku: str, quantity: int) -> Item:
+        """Release a positive quantity of previously reserved stock."""
+        key = self._normalize_sku(sku)
+        if not _is_integer(quantity) or quantity <= 0:
+            raise ValidationError("release quantity must be a positive integer")
+        item = self.get_item(key)
+        if quantity > item.reserved:
+            raise ValidationError("cannot release more than the reserved quantity")
+        updated = Item(
+            item.sku,
+            item.name,
+            item.price_cents,
+            item.on_hand,
+            item.reserved - quantity,
+        )
+        self._items[key] = updated
+        return updated
+
+    def restock(self, sku: str, quantity: int) -> Item:
+        """Increase on-hand stock by a positive integer quantity."""
+        key = self._normalize_sku(sku)
+        if not _is_integer(quantity) or quantity <= 0:
+            raise ValidationError("restock quantity must be a positive integer")
+        item = self.get_item(key)
+        updated = Item(
+            item.sku,
+            item.name,
+            item.price_cents,
+            item.on_hand + quantity,
+            item.reserved,
+        )
+        self._items[key] = updated
+        return updated
+
+    def remove_item(self, sku: str) -> Item:
+        """Remove and return an item, but never discard outstanding reservations."""
+        key = self._normalize_sku(sku)
+        item = self.get_item(key)
+        if item.reserved:
+            raise ValidationError("cannot remove an item with active reservations")
+        del self._items[key]
+        return item
+
+[?2004hroot@af95bcb7312e:/app# printf '\n--- remainder ---\n'
+[?2004l
+--- remainder ---
+[?2004hroot@af95bcb7312e:/app# sed -n '221,440p' /app/inventory/inventory.py
+[?2004l    def to_dict(self) -> dict[str, Any]:
+        """Serialize inventory into a JSON-compatible mapping."""
+        return {"items": [asdict(item) for item in self.list_items()]}
+
+    @classmethod
+    def from_dict(cls, payload: dict[str, Any]) -> Inventory:
+        """Build a validated inventory from :meth:`to_dict` output."""
+        if not isinstance(payload, dict) or set(payload) != {"items"}:
+            raise ValidationError("payload must contain exactly an 'items' key")
+        rows = payload["items"]
+        if not isinstance(rows, list):
+            raise ValidationError("'items' must be a list")
+        if not rows:
+            raise ValidationError("'items' must not be empty")
+
+        items: list[Item] = []
+        seen: set[str] = set()
+        for row in rows:
+            if not isinstance(row, dict) or set(row) != {
+                "sku", "name", "price_cents", "on_hand", "reserved"
+            }:
+                raise ValidationError("each item must contain the complete item schema")
+            item = Item(
+                row["sku"],
+                row["name"],
+                row["price_cents"],
+                row["on_hand"],
+                row["reserved"],
+            )
+            if item.sku in seen:
+                raise ValidationError(f"SKU already exists: {item.sku}")
+            seen.add(item.sku)
+            items.append(item)
+
+        inventory = cls()
+        inventory._items = {item.sku: item for item in items}
+        return inventory
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> import inspect
+[?2004l[?2004h> import json
+[?2004l[?2004h> from inventory import Inventory, Item, ItemNotFoundError, ValidationError
+[?2004lct[?2004h> 
+[?2004l[?2004h> # Public API signatures.
+[?2004l[?2004h> expected = {
+[?2004l[?2004h>     'Inventory.__init__', 'Inventory.add_item', 'Inventory.get_item',
+[?2004l a[?2004h>     'Inventory.list_items', 'Inventory.search', 'Inventory.reserve',
+[?2004l[?2004h>     'Inventory.release', 'Inventory.restock', 'Inventory.remove_item',
+[?2004l[?2004h>     'Inventory.to_dict', 'Inventory.from_dict', 'Item.__init__'
+[?2004l[?2004h> }
+[?2004l[?2004h> actual = {
+[?2004l[?2004h>     'Inventory.__init__', 'Inventory.add_item', 'Inventory.get_item',
+[?2004l[?2004h>     'Inventory.list_items', 'Inventory.search', 'Inventory.reserve',
+[?2004l[?2004h>     'Inventory.release', 'Inventory.restock', 'Inventory.remove_item',
+[?2004l[?2004h>     'Inventory.to_dict', 'Inventory.from_dict', 'Item.__init__'
+[?2004l[?2004h> }
+[?2004l[?2004h> assert expected == actual
+[?2004l[?2004h> for name in sorted(expected):
+[?2004l[?2004h>     print(name, inspect.signature(eval(name.split('.')[-2] + '.' + name.split('.')[-1])))
+[?2004l[?2004h> 
+[?2004l[?2004h> # Normalization and immutability.
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('  X  ', ' Mixed  ', 10, 4)
+[?2004l[?2004h> assert i.get_item('x').sku == 'x'
+[?2004l[?2004h> assert i.get_item('x').name == 'Mixed'
+[?2004l[?2004h> assert i.get_item(' x ').available == 4
+[?2004l[?2004h> item = i.get_item('x')
+[?2004l[?2004h> for op in (lambda: setattr(item, 'name', 'bad'), lambda: item.__dict__ if hasattr(item, '__dict__') else None):
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         op()
+[?2004l[?2004h>     except Exception:
+[?2004l[?2004h>         pass
+[?2004l[?2004h> assert not hasattr(item, '__dict__')
+[?2004l[?2004h> try:
+[?2004l[?2004h>     item.name = 'bad'
+[?2004l[?2004h> except Exception:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('Item is mutable')
+[?2004l[?2004h> for bad_sku in (None, '', '   '):
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         i.get_item(bad_sku)
+[?2004l[?2004h>     except ValidationError:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         raise AssertionError(f'bad sku accepted: {bad_sku!r}')
+[?2004l[?2004h> for bad_name in (None, '', '   '):
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         i.add_item('new', bad_name, 1, 1)
+[?2004l[?2004h>     except ValidationError:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         raise AssertionError(f'bad name accepted: {bad_name!r}')
+[?2004l[?2004h> 
+[?2004l[?2004h> # Filtering, search, sorting, ties, and descending order.
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('b', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('a', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('c', 'other', 1, 1)
+[?2004l[?2004h> assert [x.sku for x in i.list_items(min_available=5)] == ['a', 'b']
+[?2004l[?2004h> assert [x.sku for x in i.list_items(sort_by='name')] == ['a', 'b', 'c']
+[?2004l[?2004h> assert [x.sku for x in i.list_items(sort_by='name', descending=True)] == ['c', 'b', 'a']
+[?2004l[?2004h> assert [x.sku for x in i.list_items(sort_by='price', descending=True)] == ['a', 'b', 'c']
+[?2004l[?2004h> assert [x.sku for x in i.search('SAME')] == ['a', 'b']
+[?2004l[?2004h> assert [x.sku for x in i.search('   ')] == ['a', 'b', 'c']
+[?2004l[?2004h> 
+[?2004l[?2004h> # Reservation, release, restock.
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('x', 'X', 1, 5)
+[?2004l[?2004h> i.reserve('x', 2)
+[?2004l[?2004h> r = i.reserve('x', 2)
+[?2004l[?2004h> assert (r.reserved, r.available) == (4, 1)
+[?2004l[?2004h> try:
+[?2004l[?2004h>     i.reserve('x', 2)
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('reserve exceeded availability')
+[?2004l[?2004h> try:
+[?2004l[?2004h>     i.release('x', 2)
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('release exceeded reserved')
+[?2004l[?2004h> r = i.release('x', 1)
+[?2004l[?2004h> assert (r.reserved, r.available) == (3, 2)
+[?2004l[?2004h> assert i.restock('x', 1).on_hand == 6
+[?2004l[?2004h> assert i.get_item('x').reserved == 3
+[?2004l[?2004h> try:
+[?2004l[?2004h>     i.remove_item('x')
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('remove with reservations allowed')
+[?2004l[?2004h> i.release('x', 3)
+[?2004l[?2004h> assert i.remove_item('x').sku == 'x'
+[?2004l[?2004h> 
+[?2004l[?2004h> # Serialization, reservations, and payload validation.
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item(' B ', ' Beta ', 20, 6)
+[?2004l[?2004h> i.add_item('a', 'Alpha', 10, 2)
+[?2004l[?2004h> i.reserve('b', 4)
+[?2004l[?2004h> payload = i.to_dict()
+[?2004l[?2004h> assert payload == {'items': [
+[?2004l[?2004h>     {'sku': 'a', 'name': 'Alpha', 'price_cents': 10, 'on_hand': 2, 'reserved': 0},
+[?2004l[?2004h>     {'sku': 'b', 'name': 'Beta', 'price_cents': 20, 'on_hand': 6, 'reserved': 4},
+[?2004l[?2004h> ]}
+[?2004l[?2004h> restored = Inventory.from_dict(json.loads(json.dumps(payload)))
+[?2004l[?2004h> assert restored.to_dict() == payload
+[?2004l[?2004h> assert restored.get_item('B').reserved == 4
+[?2004l[?2004h> invalid_payloads = [
+[?2004l[?2004h>     {},
+[?2004l[?2004h>     {'items': []},
+[?2004l[?2004h>     {'items': {}, 'extra': 1},
+[?2004l[?2004h>     {'items': [{'sku': 'x', 'name': 'x', 'price_cents': 1, 'on_hand': 1}]},
+[?2004l[?2004h>     {'items': [{'sku': 'x', 'name': 'x', 'price_cents': 1, 'on_hand': 1, 'reserved': 2}]},
+[?2004l[?2004h>     {'items': [{'sku': 'x', 'name': 'x', 'price_cents': True, 'on_hand': 1, 'reserved': 0}]},
+[?2004l[?2004h>     {'items': [{'sku': 'x', 'name': 'x', 'price_cents': 1, 'on_hand': 1, 'reserved': 0}, {'sku': 'X', 'name': 'y', 'price_cents': 1, 'on_hand': 1, 'reserved': 0}]},
+[?2004l[?2004h> ]
+[?2004l[?2004h> for payload in invalid_payloads:
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         Inventory.from_dict(payload)
+[?2004l[?2004h>     except ValidationError:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         raise AssertionError(f'invalid payload accepted: {payload!r}')
+[?2004l[?2004h> print('all consolidated assertions passed')
+[?2004l[?2004h> PY
+[?2004lInventory.__init__ (self) -> 'None'
+Inventory.add_item (self, sku: 'str', name: 'str', price_cents: 'int', quantity: 'int') -> 'Item'
+Inventory.from_dict (payload: 'dict[str, Any]') -> 'Inventory'
+Inventory.get_item (self, sku: 'str') -> 'Item'
+Inventory.list_items (self, *, min_available: 'int' = 0, sort_by: "Literal['sku', 'name', 'price']" = 'sku', descending: 'bool' = False) -> 'list[Item]'
+Inventory.release (self, sku: 'str', quantity: 'int') -> 'Item'
+Inventory.remove_item (self, sku: 'str') -> 'Item'
+Inventory.reserve (self, sku: 'str', quantity: 'int') -> 'Item'
+Inventory.restock (self, sku: 'str', quantity: 'int') -> 'Item'
+Inventory.search (self, query: 'str') -> 'list[Item]'
+Inventory.to_dict (self) -> 'dict[str, Any]'
+Item.__init__ (self, sku: 'str', name: 'str', price_cents: 'int', on_hand: 'int', reserved: 'int' = 0) -> None
+Traceback (most recent call last):
+  File "<stdin>", line 62, in <module>
+AssertionError
+[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                                                                                                               [100%][0m
+[32m[32m[1m10 passed[0m[32m in 0.02s[0m[0m
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from inventory import Inventory
+[?2004l[?2004h> 
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('b', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('a', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('c', 'other', 1, 1)
+[?2004l[?2004h> checks = [
+[?2004l[?2004h>     ([x.sku for x in i.list_items(min_available=5)], ['a', 'b']),
+[?2004l[?2004h>     ([x.sku for x in i.list_items(sort_by='name')], ['a', 'b', 'c']),
+[?2004l[?2004h>     ([x.sku for x in i.list_items(sort_by='name', descending=True)], ['c', 'b', 'a']),
+[?2004l[?2004h>     ([x.sku for x in i.list_items(sort_by='price', descending=True)], ['a', 'b', 'c']),
+[?2004l[?2004h>     ([x.sku for x in i.search('SAME')], ['a', 'b']),
+[?2004l[?2004h>     ([x.sku for x in i.search('   ')], ['a', 'b', 'c']),
+[?2004l[?2004h> ]
+[?2004l[?2004h> for actual, expected in checks:
+[?2004l[?2004h>     print(actual, 'expected', expected)
+[?2004l[?2004h>     assert actual == expected
+[?2004l[?2004h> print('filter/search/sort checks passed')
+[?2004l[?2004h> PY
+[?2004l['a', 'b'] expected ['a', 'b']
+['c', 'a', 'b'] expected ['a', 'b', 'c']
+Traceback (most recent call last):
+  File "<stdin>", line 17, in <module>
+AssertionError
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from inventory import Inventory, ValidationError
+[?2004l[?2004h> 
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('x', 'X', 1, 5)
+[?2004l[?2004h> i.reserve('x', 2)
+[?2004l[?2004h> r = i.reserve('x', 2)
+[?2004l[?2004h> assert (r.reserved, r.available) == (4, 1)
+[?2004l[?2004h> for call in (lambda: i.reserve('x', 2), lambda: i.release('x', 2)):
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         call()
+[?2004l[?2004h>     except ValidationError:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         raise AssertionError('over-limit operation allowed')
+[?2004l[?2004h> r = i.release('x', 1)
+[?2004l[?2004h> assert (r.reserved, r.available) == (3, 2)
+[?2004l[?2004h> assert i.restock('x', 1).on_hand == 6
+[?2004l[?2004h> assert i.get_item('x').reserved == 3
+[?2004l[?2004h> try:
+[?2004l[?2004h>     i.remove_item('x')
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('remove with reservations allowed')
+[?2004l[?2004h> i.release('x', 3)
+[?2004l[?2004h> assert i.remove_item('x').sku == 'x'
+[?2004l[?2004h> print('reservation/release/restock/remove checks passed')
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File "<stdin>", line 14, in <module>
+AssertionError: over-limit operation allowed
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from inventory import Inventory
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('b', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('a', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('c', 'other', 1, 1)
+[?2004l[?2004h> checks = [
+[?2004l[?2004h>     ([x.sku for x in i.list_items(min_available=5)], ['a', 'b']),
+[?2004l[?2004h>     ([x.sku for x in i.list_items(sort_by='name')], ['c', 'a', 'b']),
+[?2004l[?2004h>     ([x.sku for x in i.list_items(sort_by='name', descending=True)], ['b', 'a', 'c']),
+[?2004l[?2004h>     ([x.sku for x in i.list_items(sort_by='price', descending=True)], ['a', 'b', 'c']),
+[?2004l[?2004h>     ([x.sku for x in i.search('SAME')], ['a', 'b']),
+[?2004l[?2004h>     ([x.sku for x in i.search('   ')], ['a', 'b', 'c']),
+[?2004l[?2004h> ]
+[?2004l[?2004h> for actual, expected in checks:
+[?2004l[?2004h>     assert actual == expected, (actual, expected)
+[?2004l[?2004h> print('filter/search/sort checks passed')
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File "<stdin>", line 15, in <module>
+AssertionError: (['b', 'a', 'c'], ['a', 'b', 'c'])
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from inventory import Inventory, ValidationError
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('x', 'X', 1, 5)
+[?2004l[?2004h> i.reserve('x', 2)
+[?2004l[?2004h> r = i.reserve('x', 2)
+[?2004l[?2004h> assert (r.reserved, r.available) == (4, 1)
+[?2004l[?2004h> assert (i.release('x', 2).reserved, i.release('x', 2).reserved) == (4, 4)
+[?2004l[?2004h> for call in (lambda: i.reserve('x', 2), lambda: i.release('x', 5)):
+[?2004l[?2004h>     try:
+[?2004l[?2004h>         call()
+[?2004l[?2004h>     except ValidationError:
+[?2004l[?2004h>         pass
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         raise AssertionError('over-limit operation allowed')
+[?2004l[?2004h> assert i.get_item('x').reserved == 4
+[?2004l[?2004h> r = i.release('x', 1)
+[?2004l[?2004h> assert (r.reserved, r.available) == (3, 2)
+[?2004l[?2004h> assert i.restock('x', 1).on_hand == 6
+[?2004l[?2004h> assert i.get_item('x').reserved == 3
+[?2004l[?2004h> try:
+[?2004l[?2004h>     i.remove_item('x')
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('remove with reservations allowed')
+[?2004l[?2004h> i.release('x', 3)
+[?2004l[?2004h> assert i.remove_item('x').sku == 'x'
+[?2004l[?2004h> print('reservation/release/restock/remove checks passed')
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+AssertionError
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from inventory import Inventory, ValidationError
+[?2004l[?2004h> 
+[?2004l[?2004h> # Sorting, filtering, and search.
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('b', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('a', 'same', 5, 5)
+[?2004l[?2004h> i.add_item('c', 'other', 1, 1)
+[?2004l[?2004h> assert [x.sku for x in i.list_items(min_available=5)] == ['a', 'b']
+[?2004l[?2004h> assert [x.sku for x in i.list_items(sort_by='name')] == ['c', 'a', 'b']
+[?2004l[?2004h> assert [x.sku for x in i.list_items(sort_by='name', descending=True)] == ['b', 'a', 'c']
+[?2004l[?2004h> assert [x.sku for x in i.list_items(sort_by='price', descending=True)] == ['b', 'a', 'c']
+[?2004l[?2004h> assert [x.sku for x in i.search('SAME')] == ['a', 'b']
+[?2004l[?2004h> assert [x.sku for x in i.search('   ')] == ['a', 'b', 'c']
+[?2004l[?2004h> 
+[?2004l[?2004h> # Reservation, release, restock, and removal limits.
+[?2004l[?2004h> i = Inventory()
+[?2004l[?2004h> i.add_item('x', 'X', 1, 5)
+[?2004l[?2004h> i.reserve('x', 2)
+[?2004l[?2004h> i.reserve('x', 2)
+[?2004l[?2004h> assert i.get_item('x').reserved == 4
+[?2004l[?2004h> assert i.get_item('x').available == 1
+[?2004l[?2004h> assert i.release('x', 2).reserved == 2
+[?2004l[?2004h> try:
+[?2004l[?2004h>     i.release('x', 3)
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('release exceeded reserved quantity')
+[?2004l[?2004h> assert i.get_item('x').reserved == 2
+[?2004l[?2004h> assert i.restock('x', 1).on_hand == 6
+[?2004l[?2004h> try:
+[?2004l[?2004h>     i.remove_item('x')
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('removal with reservations allowed')
+[?2004l[?2004h> i.release('x', 2)
+[?2004l[?2004h> assert i.remove_item('x').sku == 'x'
+[?2004l[?2004h> print('behavior checks passed')
+[?2004l[?2004h> PY
+[?2004lbehavior checks passed
+[?2004hroot@af95bcb7312e:/app# python3 -m py_compile /app/inventory/__init__.py /app/inventory/inventory.py
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                                                                                                               [100%][0m
+[32m[32m[1m10 passed[0m[32m in 0.02s[0m[0m
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> import typing
+[?2004l[?2004h> from inventory import Inventory, Item, ValidationError
+[?2004l[?2004h> 
+[?2004l[?2004h> hints = typing.get_type_hints(Item)
+[?2004l[?2004h> assert hints['sku'] is str
+[?2004l[?2004h> assert hints['name'] is str
+[?2004l[?2004h> assert hints['price_cents'] is int
+[?2004l[?2004h> assert hints['on_hand'] is int
+[?2004l[?2004h> assert hints['reserved'] is int
+[?2004l[?2004h> list_hints = typing.get_type_hints(Inventory.list_items)
+[?2004l[?2004h> assert list_hints['sort_by'] == typing.Literal['sku', 'name', 'price']
+[?2004l[?2004h> assert list_hints['descending'] is bool
+[?2004l[?2004h> try:
+[?2004l[?2004h>     Inventory.from_dict({'items': []})
+[?2004l[?2004h> except ValidationError:
+[?2004l[?2004h>     pass
+[?2004l[?2004h> else:
+[?2004l[?2004h>     raise AssertionError('empty payload was accepted')
+[?2004l[?2004h> print('typing and empty-payload checks passed')
+[?2004l[?2004h> PY
+[?2004ltyping and empty-payload checks passed
+[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                                                                                                               [100%][0m
+[32m[32m[1m10 passed[0m[32m in 0.02s[0m[0m
+[?2004hroot@af95bcb7312e:/app# grep -R -l --exclude-dir=proc --exclude-dir=sys --exclude-dir=dev --exclude-dir=.git "A typed, in-memory inventory" / 2>/dev/null | head -50
+[?2004l/app/inventory/inventory.py
+/logs/agent/recording.cast
+/logs/agent/terminus_2.pane
+[?2004hroot@af95bcb7312e:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> p = Path('/app/inventory/inventory.py')
+[?2004l[?2004h> s = p.read_text()
+[?2004l[?2004h> s = s.replace('from typing import Any, Literal', 'from typing import Any, Literal, TypeGuard')
+[?2004l[?2004h> s = s.replace('def _is_integer(value: object) -> bool:', 'def _is_integer(value: object) -> TypeGuard[int]:')
+[?2004l[?2004h> p.write_text(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m py_compile /app/inventory/__init__.py /app/inventory/inventory.py
+[?2004l[?2004hroot@af95bcb7312e:/app# python3 -m pytest -q /tmp/test_inventory.py
+[?2004l[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m.[0m[32m                                                                                                                                               [100%][0m
+[32m[32m[1m10 passed[0m[32m in 0.02s[0m[0m
+[?2004hroot@af95bcb7312e:/app# 

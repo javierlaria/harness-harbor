@@ -1,0 +1,421 @@
+[?2004hroot@5bc735499288:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@5bc735499288:/app# clear
+[?2004l[H[J[3J[?2004hroot@5bc735499288:/app# ls -la /app && printf '\n--- policy.md ---\n' && cat /app/policy.md && printf '\n--- applications.csv ---\n' && cat /app/applications.csv
+[?2004ltotal 20
+drwxr-xr-x 1 root root 4096 Dec 18 21:06 [0m[01;34m.[0m
+drwxr-xr-x 1 root root 4096 Dec 18 21:06 [01;34m..[0m
+-rw-r--r-- 1 root root  352 Dec 17 15:03 applications.csv
+-rw-r--r-- 1 root root  992 Dec 16 13:14 policy.md
+
+--- policy.md ---
+# Community Impact Grant — allocation policy
+
+Available funding: $50,000. Awards must fund an application's full requested amount; partial awards are not permitted.
+
+1. Only applications marked `eligible=yes` may receive funding.
+2. Every funded application must be awarded its full requested amount.
+3. No organization may receive more than one award.
+4. Ensure one rural award, if there is at least one eligible rural application with a score of 75 or higher. The rural reserve goes to the highest-ranked qualifying rural application.
+5. After reserving that award, consider all other eligible applications in this order: higher score first, then lower requested amount, then application ID ascending.
+6. For each application in that order, fund it if its full request fits the remaining budget and its organization has not already received an award. Otherwise skip it and continue.
+7. Every application must appear in the decision output, including ineligible and unfunded applications.
+
+--- applications.csv ---
+application_id,organization,region,eligible,score,requested_amount
+A101,Cheddikulam,Urban,yes,92,18000 
+A102,Ulukkulam,Rural,yes,84,15000  
+A103,Madukanda,Urban,yes,88,22000
+A104,Kovilkulam,Rural,yes,76,12000
+A105,Omanthai,Urban,no,95,8000
+A106,Pampaimadu,Urban,yes,84,15000
+A107,Kanagarayankulam,Urban,yes,70,10000
+A108,Nedunkerny,Urban,yes,90,12000 
+[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> import csv
+[?2004l[?2004h> 
+[?2004l[?2004h> src = Path('/app/applications.csv')
+[?2004l[?2004h> outdir = Path('/app/output')
+[?2004l[?2004h> outdir.mkdir(parents=True, exist_ok=True)
+[?2004l[?2004h> 
+[?2004l[?2004h> with src.open(newline='') as f:
+[?2004l[?2004h>     rows = list(csv.DictReader(f))
+[?2004l[?2004h> 
+[?2004l[?2004h> for r in rows:
+[?2004l[?2004h>     r['score_value'] = int(r['score'])
+[?2004l[?2004h>     r['request_value'] = int(r['requested_amount'])
+[?2004l[?2004h>     r['is_eligible'] = r['eligible'].strip().lower() == 'yes'
+[?2004l[?2004h> 
+[?2004l[?2004h> eligible = [r for r in rows if r['is_eligible']]
+[?2004l[?2004h> general = sorted(eligible, key=lambda r: (-r['score_value'], r['request_value'], r['application_id']))
+[?2004l[?2004h> rank = {r['application_id']: i for i, r in enumerate(general, 1)}
+[?2004l[?2004h> 
+[?2004l[?2004h> remaining = 50000
+[?2004l[?2004h> awarded_ids = set()
+[?2004l[?2004h> awarded_orgs = set()
+[?2004l[?2004h> reserved_id = None
+[?2004l[?2004h> 
+[?2004l[?2004h> rural_qualifying = [r for r in general if r['region'].strip() == 'Rural' and r['score_value'] >= 75]
+[?2004l[?2004h> if rural_qualifying:
+[?2004l[?2004h>     reserved = rural_qualifying[0]
+[?2004l[?2004h>     reserved_id = reserved['application_id']
+[?2004l[?2004h>     awarded_ids.add(reserved_id)
+[?2004l[?2004h>     awarded_orgs.add(reserved['organization'])
+[?2004l[?2004h>     remaining -= reserved['request_value']
+[?2004l[?2004h> 
+[?2004l[?2004h> for r in general:
+[?2004l[?2004h>     rid = r['application_id']
+[?2004l[?2004h>     if rid in awarded_ids or r['organization'] in awarded_orgs:
+[?2004l[?2004h>         continue
+[?2004l[?2004h>     if r['request_value'] > remaining:
+[?2004l[?2004h>         continue
+[?2004l[?2004h>     awarded_ids.add(rid)
+[?2004l[?2004h>     awarded_orgs.add(r['organization'])
+[?2004l[?2004h>     remaining -= r['request_value']
+[?2004l[?2004h> 
+[?2004l[?2004h> fields = ['application_id', 'organization', 'decision', 'awarded_amount', 'rank', 'rationale']
+[?2004l[?2004h> with (outdir / 'decisions.csv').open('w', newline='') as f:
+[?2004l[?2004h>     writer = csv.DictWriter(f, fieldnames=fields, lineterminator='\n')
+[?2004l[?2004h>     writer.writeheader()
+[?2004l[?2004h>     for r in rows:
+[?2004l[?2004h>         rid = r['application_id']
+[?2004l[?2004h>         if rid in awarded_ids:
+[?2004l[?2004h>             decision = 'AWARDED'
+[?2004l[?2004h>             amount = str(r['request_value'])
+[?2004l[?2004h>         else:
+[?2004l[?2004h>             decision = 'NOT_AWARDED'
+[?2004l[?2004h>             amount = '0'
+[?2004l[?2004h>         rank_value = str(rank[rid]) if r['is_eligible'] else ''
+[?2004l[?2004h>         if decision == 'AWARDED':
+[?2004l[?2004h>             if rid == reserved_id:
+[?2004l[?2004h>                 rationale = f"Eligible application; awarded full requested amount of {r['request_value']}; rural reserve"
+[?2004l[?2004h>             else:
+[?2004l[?2004h>                 rationale = f"Eligible application; awarded full requested amount of {r['request_value']}"
+[?2004l[?2004h>         else:
+[?2004l[?2004h>             if not r['is_eligible']:
+[?2004l[?2004h>                 rationale = "Ineligible application; no award"
+[?2004l[?2004h>             else:
+[?2004l[?2004h>                 rationale = "Eligible application; not awarded because full requested amount does not fit remaining budget"
+[?2004l[?2004h>         writer.writerow({
+[?2004l[?2004h>             'application_id': rid,
+[?2004l[?2004h>             'organization': r['organization'],
+[?2004l[?2004h>             'decision': decision,
+[?2004l[?2004h>             'awarded_amount': amount,
+[?2004l[?2004h>             'rank': rank_value,
+[?2004l[?2004h>             'rationale': rationale,
+[?2004l[?2004h>         })
+[?2004l[?2004h> 
+[?2004l[?2004h> total = sum(r['request_value'] for r in rows if r['application_id'] in awarded_ids)
+[?2004l[?2004h> unspent = 50000 - total
+[?2004l[?2004h> awarded_rows = [r for r in rows if r['application_id'] in awarded_ids]
+[?2004l[?2004h> ids = ', '.join(r['application_id'] for r in awarded_rows)
+[?2004l[?2004h> summary = (
+[?2004l[?2004h>     '# Allocation Summary\n'
+[?2004l[?2004h>     '\n'
+[?2004l[?2004h>     f'- Budget: $50,000\n'
+[?2004l[?2004h>     f'- Total awarded: ${total}\n'
+[?2004l[?2004h>     f'- Unspent balance: ${unspent}\n'
+[?2004l[?2004h>     f'- Number of awards: {len(awarded_rows)}\n'
+[?2004l[?2004h>     f'- Awarded application IDs: {ids}\n'
+[?2004l[?2004h> )
+[?2004l[?2004h> (outdir / 'summary.md').write_text(summary)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@5bc735499288:/app# printf '\n--- decisions.csv ---\n'
+[?2004l
+--- decisions.csv ---
+[?2004hroot@5bc735499288:/app# cat /app/output/decisions.csv
+[?2004lapplication_id,organization,decision,awarded_amount,rank,rationale
+A101,Cheddikulam,AWARDED,18000,1,Eligible application; awarded full requested amount of 18000
+A102,Ulukkulam,AWARDED,15000,4,Eligible application; awarded full requested amount of 15000; rural reserve
+A103,Madukanda,NOT_AWARDED,0,3,Eligible application; not awarded because full requested amount does not fit remaining budget
+A104,Kovilkulam,NOT_AWARDED,0,6,Eligible application; not awarded because full requested amount does not fit remaining budget
+A105,Omanthai,NOT_AWARDED,0,,Ineligible application; no award
+A106,Pampaimadu,NOT_AWARDED,0,5,Eligible application; not awarded because full requested amount does not fit remaining budget
+A107,Kanagarayankulam,NOT_AWARDED,0,7,Eligible application; not awarded because full requested amount does not fit remaining budget
+A108,Nedunkerny,AWARDED,12000,2,Eligible application; awarded full requested amount of 12000
+[?2004hroot@5bc735499288:/app# printf '\n--- summary.md ---\n'
+[?2004l
+--- summary.md ---
+[?2004hroot@5bc735499288:/app# cat /app/output/summary.md
+[?2004l# Allocation Summary
+
+- Budget: $50,000
+- Total awarded: $45000
+- Unspent balance: $5000
+- Number of awards: 3
+- Awarded application IDs: A101, A102, A108
+[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> import csv
+[?2004l[?2004h> 
+[?2004l[?2004h> base = Path('/app')
+[?2004l[?2004h> with (base / 'applications.csv').open(newline='') as f:
+[?2004l[?2004h>     src = list(csv.DictReader(f))
+[?2004l[?2004h> with (base / 'output/decisions.csv').open(newline='') as f:
+[?2004l[?2004h>     reader = csv.DictReader(f)
+[?2004l[?2004h>     assert reader.fieldnames == ['application_id','organization','decision','awarded_amount','rank','rationale']
+[?2004l[?2004h>     out = list(reader)
+[?2004l[?2004h> 
+[?2004l[?2004h> assert len(src) == len(out) == 8
+[?2004l[?2004h> assert [r['application_id'] for r in out] == [r['application_id'] for r in src]
+[?2004l[?2004h> 
+[?2004l[?2004h> eligible = [r for r in src if r['eligible'] == 'yes']
+[?2004l[?2004h> general = sorted(eligible, key=lambda r: (-int(r['score']), int(r['requested_amount']), r['application_id']))
+[?2004l[?2004h> ranks = {r['application_id']: i for i, r in enumerate(general, 1)}
+[?2004l[?2004h> expected_awards = {'A101', 'A102', 'A108'}
+[?2004l[?2004h> 
+[?2004l[?2004h> for src_row, out_row in zip(src, out):
+[?2004l[?2004h>     rid = src_row['application_id']
+[?2004l[?2004h>     assert out_row['organization'] == src_row['organization']
+[?2004l[?2004h>     is_eligible = src_row['eligible'] == 'yes'
+[?2004l[?2004h>     if rid in expected_awards:
+[?2004l[?2004h>         assert out_row['decision'] == 'AWARDED'
+[?2004l[?2004h>         assert out_row['awarded_amount'] == src_row['requested_amount']
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         assert out_row['decision'] == 'NOT_AWARDED'
+[?2004l[?2004h>         assert out_row['awarded_amount'] == '0'
+[?2004l[?2004h>     assert out_row['rank'] == (str(ranks[rid]) if is_eligible else '')
+[?2004l[?2004h>     assert out_row['rationale'].strip()
+[?2004l[?2004h> 
+[?2004l[?2004h> assert set(expected_awards) == {r['application_id'] for r in out if r['decision'] == 'AWARDED'}
+[?2004l[?2004h> assert all(r['awarded_amount'] == '0' for r in out if r['decision'] == 'NOT_AWARDED')
+[?2004l[?2004h> 
+[?2004l[?2004h> summary = (base / 'output/summary.md').read_text()
+[?2004l[?2004h> for text in ['$50,000', '$45,000', '$5,000', '3', 'A101, A102, A108']:
+[?2004l[?2004h>     assert text in summary, text
+[?2004l[?2004h> assert 'Unspent balance: $5,000' in summary
+[?2004l[?2004h> assert 'Number of awards: 3' in summary
+[?2004l[?2004h> assert 'Awarded application IDs: A101, A102, A108' in summary
+[?2004l[?2004h> print('Validation passed: both required output files satisfy the policy and format.')
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File "<stdin>", line 26, in <module>
+AssertionError
+[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> import csv, traceback
+[?2004l[?2004h> base=Path('/app')
+[?2004l[?2004h> with (base/'applications.csv').open(newline='') as f: src=list(csv.DictReader(f))
+[?2004l[?2004h> with (base/'output/decisions.csv').open(newline='') as f:
+[?2004l[?2004h>     r=csv.DictReader(f); print('fields:',r.fieldnames); out=list(r)
+[?2004l[?2004h> elig=[x for x in src if x['eligible']=='yes']
+[?2004l[?2004h> g=sorted(elig,key=lambda x:(-int(x['score']),int(x['requested_amount']),x['application_id']))
+[?2004l[?2004h> ranks={x['application_id']:i for i,x in enumerate(g,1)}
+[?2004l[?2004h> print('ranks:',ranks)
+[?2004l[?2004h> expected={'A101','A102','A108'}
+[?2004l[?2004h> for s,o in zip(src,out):
+[?2004l[?2004h>     rid=s['application_id']
+[?2004l[?2004h>     checks={
+[?2004l[?2004h>       'id': rid==o['application_id'],
+[?2004l[?2004h>       'org': s['organization']==o['organization'],
+[?2004l[?2004h>       'decision': (rid in expected and o['decision']=='AWARDED') or (rid not in expected and o['decision']=='NOT_AWARDED'),
+[?2004l[?2004h>       'amount': ((rid in expected and o['awarded_amount']==s['requested_amount']) or (rid not in expected and o['awarded_amount']=='0')),
+[?2004l[?2004h>       'rank': o['rank']==(str(ranks[rid]) if s['eligible']=='yes' else ''),
+[?2004l[?2004h>       'rationale': bool(o['rationale'].strip()),
+[?2004l[?2004h>     }
+[?2004l[?2004h>     print(rid, checks, 'source=',s, 'output=',o)
+[?2004l[?2004h> PY
+[?2004lfields: ['application_id', 'organization', 'decision', 'awarded_amount', 'rank', 'rationale']
+ranks: {'A101': 1, 'A108': 2, 'A103': 3, 'A102': 4, 'A106': 5, 'A104': 6, 'A107': 7}
+A101 {'id': True, 'org': True, 'decision': True, 'amount': False, 'rank': True, 'rationale': True} source= {'application_id': 'A101', 'organization': 'Cheddikulam', 'region': 'Urban', 'eligible': 'yes', 'score': '92', 'requested_amount': '18000 '} output= {'application_id': 'A101', 'organization': 'Cheddikulam', 'decision': 'AWARDED', 'awarded_amount': '18000', 'rank': '1', 'rationale': 'Eligible application; awarded full requested amount of 18000'}
+A102 {'id': True, 'org': True, 'decision': True, 'amount': False, 'rank': True, 'rationale': True} source= {'application_id': 'A102', 'organization': 'Ulukkulam', 'region': 'Rural', 'eligible': 'yes', 'score': '84', 'requested_amount': '15000  '} output= {'application_id': 'A102', 'organization': 'Ulukkulam', 'decision': 'AWARDED', 'awarded_amount': '15000', 'rank': '4', 'rationale': 'Eligible application; awarded full requested amount of 15000; rural reserve'}
+A103 {'id': True, 'org': True, 'decision': True, 'amount': True, 'rank': True, 'rationale': True} source= {'application_id': 'A103', 'organization': 'Madukanda', 'region': 'Urban', 'eligible': 'yes', 'score': '88', 'requested_amount': '22000'} output= {'application_id': 'A103', 'organization': 'Madukanda', 'decision': 'NOT_AWARDED', 'awarded_amount': '0', 'rank': '3', 'rationale': 'Eligible application; not awarded because full requested amount does not fit remaining budget'}
+A104 {'id': True, 'org': True, 'decision': True, 'amount': True, 'rank': True, 'rationale': True} source= {'application_id': 'A104', 'organization': 'Kovilkulam', 'region': 'Rural', 'eligible': 'yes', 'score': '76', 'requested_amount': '12000'} output= {'application_id': 'A104', 'organization': 'Kovilkulam', 'decision': 'NOT_AWARDED', 'awarded_amount': '0', 'rank': '6', 'rationale': 'Eligible application; not awarded because full requested amount does not fit remaining budget'}
+A105 {'id': True, 'org': True, 'decision': True, 'amount': True, 'rank': True, 'rationale': True} source= {'application_id': 'A105', 'organization': 'Omanthai', 'region': 'Urban', 'eligible': 'no', 'score': '95', 'requested_amount': '8000'} output= {'application_id': 'A105', 'organization': 'Omanthai', 'decision': 'NOT_AWARDED', 'awarded_amount': '0', 'rank': '', 'rationale': 'Ineligible application; no award'}
+A106 {'id': True, 'org': True, 'decision': True, 'amount': True, 'rank': True, 'rationale': True} source= {'application_id': 'A106', 'organization': 'Pampaimadu', 'region': 'Urban', 'eligible': 'yes', 'score': '84', 'requested_amount': '15000'} output= {'application_id': 'A106', 'organization': 'Pampaimadu', 'decision': 'NOT_AWARDED', 'awarded_amount': '0', 'rank': '5', 'rationale': 'Eligible application; not awarded because full requested amount does not fit remaining budget'}
+A107 {'id': True, 'org': True, 'decision': True, 'amount': True, 'rank': True, 'rationale': True} source= {'application_id': 'A107', 'organization': 'Kanagarayankulam', 'region': 'Urban', 'eligible': 'yes', 'score': '70', 'requested_amount': '10000'} output= {'application_id': 'A107', 'organization': 'Kanagarayankulam', 'decision': 'NOT_AWARDED', 'awarded_amount': '0', 'rank': '7', 'rationale': 'Eligible application; not awarded because full requested amount does not fit remaining budget'}
+A108 {'id': True, 'org': True, 'decision': True, 'amount': False, 'rank': True, 'rationale': True} source= {'application_id': 'A108', 'organization': 'Nedunkerny', 'region': 'Urban', 'eligible': 'yes', 'score': '90', 'requested_amount': '12000 '} output= {'application_id': 'A108', 'organization': 'Nedunkerny', 'decision': 'AWARDED', 'awarded_amount': '12000', 'rank': '2', 'rationale': 'Eligible application; awarded full requested amount of 12000'}
+[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> import csv
+[?2004l[?2004h> 
+[?2004l[?2004h> base = Path('/app')
+[?2004l[?2004h> with (base / 'applications.csv').open(newline='') as f:
+[?2004l[?2004h>     src = list(csv.DictReader(f))
+[?2004l[?2004h> with (base / 'output/decisions.csv').open(newline='') as f:
+[?2004l[?2004h>     reader = csv.DictReader(f)
+[?2004l[?2004h>     assert reader.fieldnames == ['application_id','organization','decision','awarded_amount','rank','rationale']
+[?2004l[?2004h>     out = list(reader)
+[?2004l[?2004h> 
+[?2004l[?2004h> assert len(src) == len(out) == 8
+[?2004l[?2004h> assert [r['application_id'] for r in out] == [r['application_id'] for r in src]
+[?2004l[?2004h> 
+[?2004l[?2004h> rows = []
+[?2004l[?2004h> for r in src:
+[?2004l[?2004h>     rows.append({
+[?2004l[?2004h>         **r,
+[?2004l[?2004h>         'score': int(r['score'].strip()),
+[?2004l[?2004h>         'requested': int(r['requested_amount'].strip()),
+[?2004l[?2004h>         'eligible': r['eligible'].strip().lower() == 'yes',
+[?2004l[?2004h>     })
+[?2004l[?2004h> 
+[?2004l[?2004h> eligible = [r for r in rows if r['eligible']]
+[?2004l[?2004h> general = sorted(eligible, key=lambda r: (-r['score'], r['requested'], r['application_id']))
+[?2004l[?2004h> rank = {r['application_id']: i for i, r in enumerate(general, 1)}
+[?2004l[?2004h> 
+[?2004l[?2004h> remaining = 50000
+[?2004l[?2004h> awarded = set()
+[?2004l[?2004h> organizations = set()
+[?2004l[?2004h> rural_qualifying = [r for r in general if r['region'] == 'Rural' and r['score'] >= 75]
+[?2004l[?2004h> if rural_qualifying:
+[?2004l[?2004h>     reserved = rural_qualifying[0]
+[?2004l[?2004h>     awarded.add(reserved['application_id'])
+[?2004l[?2004h>     organizations.add(reserved['organization'])
+[?2004l[?2004h>     remaining -= reserved['requested']
+[?2004l[?2004h> for r in general:
+[?2004l[?2004h>     if r['application_id'] not in awarded and r['organization'] not in organizations and r['requested'] <= remaining:
+[?2004l[?2004h>         awarded.add(r['application_id'])
+[?2004l[?2004h>         organizations.add(r['organization'])
+[?2004l[?2004h>         remaining -= r['requested']
+[?2004l[?2004h> 
+[?2004l[?2004h> assert awarded == {'A101', 'A102', 'A108'}
+[?2004l[?2004h> assert sum(r['requested'] for r in rows if r['application_id'] in awarded) == 45000
+[?2004l[?2004h> 
+[?2004l[?2004h> for src_row, out_row in zip(rows, out):
+[?2004l[?2004h>     rid = src_row['application_id']
+[?2004l[?2004h>     assert out_row['application_id'] == rid
+[?2004l[?2004h>     assert out_row['organization'] == src_row['organization']
+[?2004l[?2004h>     if rid in awarded:
+[?2004l[?2004h>         assert out_row['decision'] == 'AWARDED'
+[?2004l[?2004h>         assert out_row['awarded_amount'] == str(src_row['requested'])
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         assert out_row['decision'] == 'NOT_AWARDED'
+[?2004l[?2004h>         assert out_row['awarded_amount'] == '0'
+[?2004l[?2004h>     expected_rank = str(rank[rid]) if src_row['eligible'] else ''
+[?2004l[?2004h>     assert out_row['rank'] == expected_rank, (rid, out_row['rank'], expected_rank)
+[?2004l[?2004h>     assert out_row['rationale'].strip()
+[?2004l[?2004h>     if src_row['eligible']:
+[?2004l[?2004h>         assert 'Eligible application' in out_row['rationale']
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         assert 'Ineligible application; no award' in out_row['rationale']
+[?2004l[?2004h>     if rid not in awarded and src_row['eligible']:
+[?2004l[?2004h>         assert 'not awarded' in out_row['rationale']
+[?2004l[?2004h> 
+[?2004l[?2004h> summary = (base / 'output/summary.md').read_text()
+[?2004l[?2004h> required_summary = [
+[?2004l[?2004h>     'Budget: $50,000',
+[?2004l[?2004h>     'Total awarded: $45,000',
+[?2004l[?2004h>     'Unspent balance: $5,000',
+[?2004l[?2004h>     'Number of awards: 3',
+[?2004l[?2004h>     'Awarded application IDs: A101, A102, A108',
+[?2004l[?2004h> ]
+[?2004l[?2004h> for text in required_summary:
+[?2004l[?2004h>     assert text in summary, text
+[?2004l[?2004h> 
+[?2004l[?2004h> print('Validation passed: policy simulation, CSV schema, all rows, ranks, and summary are correct.')
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File "<stdin>", line 75, in <module>
+AssertionError: Total awarded: $45,000
+[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> p = Path('/app/output/summary.md')
+[?2004l[?2004h> s = p.read_text()
+[?2004l[?2004h> s = s.replace('Total awarded: $45000', 'Total awarded: $45,000')
+[?2004l[?2004h> p.write_text(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> import csv
+[?2004l[?2004h> base = Path('/app')
+[?2004l[?2004h> with (base/'applications.csv').open(newline='') as f:
+[?2004l[?2004h>     src = list(csv.DictReader(f))
+[?2004l[?2004h> with (base/'output/decisions.csv').open(newline='') as f:
+[?2004l[?2004h>     reader = csv.DictReader(f)
+[?2004l[?2004h>     assert reader.fieldnames == ['application_id','organization','decision','awarded_amount','rank','rationale']
+[?2004l[?2004h>     out = list(reader)
+[?2004l[?2004h> assert len(src) == len(out) == 8
+[?2004l[?2004h> assert [r['application_id'] for r in out] == [r['application_id'] for r in src]
+[?2004l[?2004h> expected_awards = {'A101', 'A102', 'A108'}
+[?2004l[?2004h> for s, o in zip(src, out):
+[?2004l[?2004h>     rid = s['application_id']
+[?2004l[?2004h>     if rid in expected_awards:
+[?2004l[?2004h>         assert o['decision'] == 'AWARDED'
+[?2004l[?2004h>         assert o['awarded_amount'] == s['requested_amount'].strip()
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         assert o['decision'] == 'NOT_AWARDED'
+[?2004l[?2004h>         assert o['awarded_amount'] == '0'
+[?2004l[?2004h> assert {r['application_id'] for r in out if r['decision'] == 'AWARDED'} == expected_awards
+[?2004l[?2004h> assert all(r['rank'] == '' for r in out if r['application_id'] == 'A105')
+[?2004l[?2004h> assert all(r['rank'] for r in out if r['application_id'] != 'A105')
+[?2004l[?2004h> summary = (base/'output/summary.md').read_text()
+[?2004l[?2004h> for text in ['Budget: $50,000', 'Total awarded: $45,000', 'Unspent balance: $5,000', 'Number of awards: 3', 'Awarded application IDs: A101, A102, A108']:
+[?2004l[?2004h>     assert text in summary, text
+[?2004l[?2004h> print('Validation passed.')
+[?2004l[?2004h> PY
+[?2004lTraceback (most recent call last):
+  File "<stdin>", line 26, in <module>
+AssertionError: Unspent balance: $5,000
+[?2004hroot@5bc735499288:/app# printf '\n--- decisions.csv ---\n'
+[?2004l
+--- decisions.csv ---
+[?2004hroot@5bc735499288:/app# cat /app/output/decisions.csv
+[?2004lapplication_id,organization,decision,awarded_amount,rank,rationale
+A101,Cheddikulam,AWARDED,18000,1,Eligible application; awarded full requested amount of 18000
+A102,Ulukkulam,AWARDED,15000,4,Eligible application; awarded full requested amount of 15000; rural reserve
+A103,Madukanda,NOT_AWARDED,0,3,Eligible application; not awarded because full requested amount does not fit remaining budget
+A104,Kovilkulam,NOT_AWARDED,0,6,Eligible application; not awarded because full requested amount does not fit remaining budget
+A105,Omanthai,NOT_AWARDED,0,,Ineligible application; no award
+A106,Pampaimadu,NOT_AWARDED,0,5,Eligible application; not awarded because full requested amount does not fit remaining budget
+A107,Kanagarayankulam,NOT_AWARDED,0,7,Eligible application; not awarded because full requested amount does not fit remaining budget
+A108,Nedunkerny,AWARDED,12000,2,Eligible application; awarded full requested amount of 12000
+[?2004hroot@5bc735499288:/app# printf '\n--- summary.md ---\n'
+[?2004l
+--- summary.md ---
+[?2004hroot@5bc735499288:/app# cat /app/output/summary.md
+[?2004l# Allocation Summary
+
+- Budget: $50,000
+- Total awarded: $45,000
+- Unspent balance: $5000
+- Number of awards: 3
+- Awarded application IDs: A101, A102, A108
+[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> p = Path('/app/output/summary.md')
+[?2004l[?2004h> s = p.read_text()
+[?2004l[?2004h> s = s.replace('Unspent balance: $5000', 'Unspent balance: $5,000')
+[?2004l[?2004h> p.write_text(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@5bc735499288:/app# python3 - <<'PY'
+[?2004l[?2004h> from pathlib import Path
+[?2004l[?2004h> import csv
+[?2004l[?2004h> base = Path('/app')
+[?2004l[?2004h> with (base/'applications.csv').open(newline='') as f:
+[?2004l[?2004h>     src = list(csv.DictReader(f))
+[?2004l[?2004h> with (base/'output/decisions.csv').open(newline='') as f:
+[?2004l[?2004h>     reader = csv.DictReader(f)
+[?2004l[?2004h>     assert reader.fieldnames == ['application_id','organization','decision','awarded_amount','rank','rationale']
+[?2004l[?2004h>     out = list(reader)
+[?2004l[?2004h> assert len(src) == len(out) == 8
+[?2004l[?2004h> assert [r['application_id'] for r in out] == [r['application_id'] for r in src]
+[?2004l[?2004h> expected_awards = {'A101', 'A102', 'A108'}
+[?2004l[?2004h> for s, o in zip(src, out):
+[?2004l[?2004h>     rid = s['application_id']
+[?2004l[?2004h>     assert o['organization'] == s['organization']
+[?2004l[?2004h>     if rid in expected_awards:
+[?2004l[?2004h>         assert o['decision'] == 'AWARDED'
+[?2004l[?2004h>         assert o['awarded_amount'] == s['requested_amount'].strip()
+[?2004l[?2004h>     else:
+[?2004l[?2004h>         assert o['decision'] == 'NOT_AWARDED'
+[?2004l[?2004h>         assert o['awarded_amount'] == '0'
+[?2004l[?2004h> assert {r['application_id'] for r in out if r['decision'] == 'AWARDED'} == expected_awards
+[?2004l[?2004h> assert all(r['rank'] == '' for r in out if r['application_id'] == 'A105')
+[?2004l[?2004h> assert all(r['rank'] for r in out if r['application_id'] != 'A105')
+[?2004l[?2004h> summary = (base/'output/summary.md').read_text()
+[?2004l[?2004h> for text in ['Budget: $50,000', 'Total awarded: $45,000', 'Unspent balance: $5,000', 'Number of awards: 3', 'Awarded application IDs: A101, A102, A108']:
+[?2004l[?2004h>     assert text in summary, text
+[?2004l[?2004h> print('Final validation passed.')
+[?2004l[?2004h> PY
+[?2004lFinal validation passed.
+[?2004hroot@5bc735499288:/app# cat /app/output/summary.md
+[?2004l# Allocation Summary
+
+- Budget: $50,000
+- Total awarded: $45,000
+- Unspent balance: $5,000
+- Number of awards: 3
+- Awarded application IDs: A101, A102, A108
+[?2004hroot@5bc735499288:/app# 

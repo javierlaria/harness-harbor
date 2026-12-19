@@ -1,0 +1,29 @@
+max_turns (f.k.a. max_episodes) artificially limited to 50. Consider removing this limit for better task completion.
+Skipping image OS validation for hb__9ef66dc71a45e5062d6170957dc25a09: docker inspect returned 1
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Parser warnings: - Command 1 should end with newline when followed by another command. Otherwise the two commands will be concatenated together on the same line.
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_zero_shot/software_debugging__u4Vy4wZ/agent/trajectory.json
+Collecting main service artifacts

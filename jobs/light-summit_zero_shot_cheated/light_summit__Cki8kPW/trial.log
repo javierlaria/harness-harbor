@@ -1,0 +1,20 @@
+max_turns (f.k.a. max_episodes) artificially limited to 50. Consider removing this limit for better task completion.
+Skipping image OS validation for hb__296e211221ffc8dbc388474567e18687: docker inspect returned 1
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Trajectory dumped to jobs/2026-12-18__13-58-52/light_summit__Cki8kPW/agent/trajectory.json
+Collecting main service artifacts

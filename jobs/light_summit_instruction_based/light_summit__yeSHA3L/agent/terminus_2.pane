@@ -1,0 +1,1369 @@
+[?2004hroot@18ce3ab81cbe:/app# asciinema rec --stdin /logs/agent/recording.cast
+[?2004l[0;32masciinema: recording asciicast to /logs/agent/recording.cast[0m
+[0;32masciinema: press <ctrl-d> or type "exit" when you're done[0m
+[?2004hroot@18ce3ab81cbe:/app# clear
+[?2004l[H[J[3J[?2004hroot@18ce3ab81cbe:/app# ls -la
+[?2004ltotal 44
+drwxr-xr-x 1 root root 4096 Dec 19 18:10 [0m[01;34m.[0m
+drwxr-xr-x 1 root root 4096 Dec 19 18:10 [01;34m..[0m
+-rw-r--r-- 1 root root  319 Dec 18 17:21 audience_conflicts.csv
+-rw-r--r-- 1 root root  130 Dec 18 17:21 dependencies.csv
+-rw-r--r-- 1 root root 1988 Dec 18 17:25 program_rules.md
+-rw-r--r-- 1 root root  307 Dec 18 17:21 rooms.csv
+-rw-r--r-- 1 root root 2060 Dec 18 17:21 schedule.csv
+-rw-r--r-- 1 root root 2081 Dec 18 17:21 sessions.csv
+-rw-r--r-- 1 root root  159 Dec 18 17:21 slots.csv
+-rw-r--r-- 1 root root  541 Dec 18 17:21 speakers.csv
+[?2004hroot@18ce3ab81cbe:/app# printf '%s\n' '--- program_rules.md ---'; cat program_rules.md; for f in sessions.csv slots.csv rooms.csv speakers.csv dependencies.csv audience_conflicts.csv; do printf '\n--- %s ---\n' "$f"; cat "$f"; done
+[?2004l--- program_rules.md ---
+# Light Summit scheduling rules
+
+## Hard constraints
+
+1. **Session coverage and uniqueness:** Schedule every source session exactly once; do not omit or add sessions.
+2. **Slot eligibility:** Each session's assigned slot must be in its `allowed_slots` list.
+3. **Locked slots:** If `locked_slot` is populated, the session must use that exact slot.
+4. **Room-slot uniqueness:** A room can host at most one session in a slot.
+5. **Slot capacity:** A slot can host no more sessions than the number of rooms open in that slot.
+6. **Room capacity:** The assigned room's capacity must be at least the session's `attendance_p90`.
+7. **Required room features:** The assigned room's feature set must contain every exact token in `required_features`.
+8. **Room closures:** A room listed as unavailable in `rooms.csv` cannot be used in that slot.
+9. **Track overlap:** A track can have at most one session in a slot.
+10. **Presenter existence and availability:** Every listed presenter must exist in `speakers.csv` and be available in the assigned slot. `ALL` means available in every slot.
+11. **Presenter double-booking:** A presenter cannot be required in two sessions running in the same slot.
+12. **Audience conflicts:** Each pair in `audience_conflicts.csv` must be scheduled in different slots.
+13. **Session dependencies:** Honor `dependencies.csv`. `before` means the first session has a lower `order_index`; `immediately_before` means the second session is in the very next slot, with an `order_index` difference of exactly one.
+
+## Preference objective
+
+For each session, award `priority_weight` points when its assigned slot equals `preferred_slot`, and another `priority_weight` points when its assigned room equals `preferred_room`. A mismatch earns zero points; it is not a penalty. The theoretical maximum is twice the sum of all session weights (80 points for this dataset). Produce a schedule scoring at least 85% of that maximum. Among feasible schedules, seek the highest score.
+
+--- sessions.csv ---
+session_id,title,track,presenter_ids,attendance_p90,required_features,allowed_slots,locked_slot,preferred_slot,preferred_room,priority_weight
+AI01,The Emerald Protocol: Architecture of a New Age,AI & Data,P01;P02,190,stage,S1;S2;S3,,S2,HALL,3
+AI02,Lucatiel's Distributed Systems: Beyond the Pilot,AI & Data,P03,78,screen,S2;S3;S4;S5,,S3,STUDIO,2
+AI03,Shanalotte's Trusted Data Repository,AI & Data,P04,48,computers,S1;S4,,S1,LAB,2
+AI04,Nashandra's Synthetic Intelligence Framework,AI & Data,P05,72,screen,S1;S4;S5,,S4,STUDIO,1
+AI05,Vengarl's Procurement of Digital Infrastructure,AI & Data,P06,65,roundtable,S1;S4;S5,,S5,STUDIO,2
+CL01,The Silent Oracle: Engineering a Sustainable Grid,Climate & Energy,P07;P16,175,stage,S3;S4;S5,,S4,HALL,3
+CL02,Lenigrast's Hardware Workshop: Grid Flexibility,Climate & Energy,P08,55,computers,S1;S2;S3,,S2,LAB,2
+CL03,Wellager's Treasury: Financing Digital Transformation,Climate & Energy,P09;P10,105,hybrid;roundtable,S2;S3;S5,,S3,FORUM,3
+CL04,The Ancient Dragon's Metrics: Measuring System Resilience,Climate & Energy,P11,82,hybrid,S1;S4;S5,,S5,FORUM,2
+CL05,Carhillion's Collaborative Energy Architecture,Climate & Energy,P12;P06,48,roundtable,S1;S4;S5,,S4,FORUM,1
+PS01,Nashandra's Identity Protocol: Cross-Agency Authentication,Public Systems,P05;P13,120,hybrid,S1;S2;S3;S4,,S4,FORUM,3
+PS02,Creighton and Targray's Procurement Framework,Public Systems,P03;P14,78,roundtable,S1;S2;S3;S4,,S1,STUDIO,2
+PS03,Forlorn's Open Source Service Architecture,Public Systems,P15,52,computers,S2;S3;S4,,S3,LAB,2
+PS04,The Looking Glass Protocol: Emergency Systems Design,Public Systems,P16,155,stage,S3;S4;S5,,S5,HALL,3
+TR01,Ornifex's Assurance Standards: The Opening Deployment,Trust & Safety,P17,180,stage,S1,S1,S1,HALL,3
+TR02,Alsanna's Incident Response: Containing the Corruption,Trust & Safety,P07;P18,80,screen,S2;S3;S4,,S2,STUDIO,2
+TR03,Aldia's Live Red-Team Experiment: Breaking the System,Trust & Safety,P19,110,livestream,S3;S4;S5,,S3,HALL,3
+TR04,The Mytha Protocol: Cross-Border Data Integrity,Trust & Safety,P11;P20,55,screen,S2;S3;S4;S5,,S5,LAB,1
+
+--- slots.csv ---
+slot_id,day,start_time,end_time,order_index
+S1,Day 1,09:00,10:15,1
+S2,Day 1,10:45,12:00,2
+S3,Day 1,13:15,14:30,3
+S4,Day 1,15:00,16:15,4
+S5,Day 2,09:00,10:15,5
+
+--- rooms.csv ---
+room_id,room_name,capacity,features,unavailable_slots
+HALL,Grand Hall,220,screen;stage;accessible;hybrid;recording;livestream,
+FORUM,Forum Room,130,screen;accessible;hybrid;recording;roundtable,S4
+STUDIO,Studio 3,90,screen;accessible;roundtable,
+LAB,Digital Lab,60,screen;accessible;roundtable;computers,S5
+
+--- speakers.csv ---
+speaker_id,speaker_name,available_slots
+P01,Emerald Herald,ALL
+P02,King Vendrick,ALL
+P03,Lucatiel of Mirrah,S1;S3
+P04,Shanalotte,S1;S4
+P05,Nashandra,S2;S4
+P06,Vengarl of Forossa,S1;S5
+P07,Alsanna the Silent Oracle,S2;S4
+P08,Blacksmith Lenigrast,ALL
+P09,Chancellor Wellager,ALL
+P10,Maughlin the Armourer,ALL
+P11,Ancient Dragon,S4;S5
+P12,Carhillion of the Fold,S1
+P13,Creighton the Wanderer,ALL
+P14,Blue Sentinel Targray,ALL
+P15,Forlorn,ALL
+P16,Looking Glass Knight,S4;S5
+P17,Ornifex,S1
+P18,Benhart of Jugo,S2
+P19,Aldia, S3
+P20,Queen Mytha,S4
+
+--- dependencies.csv ---
+before_session,after_session,relation
+AI01,AI02,immediately_before
+CL02,CL03,before
+PS02,PS03,before
+TR02,TR03,immediately_before
+
+--- audience_conflicts.csv ---
+session_a,session_b,reason
+AI02,PS02,Shared executive delegation
+AI04,CL05,Shared innovation cohort
+CL03,PS01,Shared infrastructure delegates
+CL04,TR04,Overlapping oversight delegates
+PS02,TR02,Public procurement delegation
+AI05,TR03,Shared governance practitioners
+PS04,CL01,Emergency infrastructure leadership cohort
+[?2004hroot@18ce3ab81cbe:/app# printf '%s\n' '--- existing schedule.csv ---'; cat schedule.csv
+[?2004l--- existing schedule.csv ---
+session_id,title,track,slot_id,day,start_time,end_time,room_id,room_name,attendance_p90
+TR01,Ornifex's Assurance Standards: The Opening Deployment,Trust & Safety,S1,Day 1,09:00,10:15,HALL,Grand Hall,180
+CL05,Carhillion's Collaborative Energy Architecture,Climate & Energy,S1,Day 1,09:00,10:15,FORUM,Forum Room,48
+PS02,Creighton and Targray's Procurement Framework,Public Systems,S1,Day 1,09:00,10:15,STUDIO,Studio 3,78
+AI03,Shanalotte's Trusted Data Repository,AI & Data,S1,Day 1,09:00,10:15,LAB,Digital Lab,48
+AI01,The Emerald Protocol: Architecture of a New Age,AI & Data,S2,Day 1,10:45,12:00,HALL,Grand Hall,190
+PS01,Nashandra's Identity Protocol: Cross-Agency Authentication,Public Systems,S2,Day 1,10:45,12:00,FORUM,Forum Room,120
+TR02,Alsanna's Incident Response: Containing the Corruption,Trust & Safety,S2,Day 1,10:45,12:00,STUDIO,Studio 3,80
+CL02,Lenigrast's Hardware Workshop: Grid Flexibility,Climate & Energy,S2,Day 1,10:45,12:00,LAB,Digital Lab,55
+TR03,Aldia's Live Red-Team Experiment: Breaking the System,Trust & Safety,S3,Day 1,13:15,14:30,HALL,Grand Hall,110
+CL03,Wellager's Treasury: Financing Digital Transformation,Climate & Energy,S3,Day 1,13:15,14:30,FORUM,Forum Room,105
+AI02,Lucatiel's Distributed Systems: Beyond the Pilot,AI & Data,S3,Day 1,13:15,14:30,STUDIO,Studio 3,78
+PS03,Forlorn's Open Source Service Architecture,Public Systems,S3,Day 1,13:15,14:30,LAB,Digital Lab,52
+CL01,The Silent Oracle: Engineering a Sustainable Grid,Climate & Energy,S4,Day 1,15:00,16:15,HALL,Grand Hall,175
+AI04,Nashandra's Synthetic Intelligence Framework,AI & Data,S4,Day 1,15:00,16:15,STUDIO,Studio 3,72
+TR04,The Mytha Protocol: Cross-Border Data Integrity,Trust & Safety,S4,Day 1,15:00,16:15,LAB,Digital Lab,55
+PS04,The Looking Glass Protocol: Emergency Systems Design,Public Systems,S5,Day 2,09:00,10:15,HALL,Grand Hall,155
+CL04,The Ancient Dragon's Metrics: Measuring System Resilience,Climate & Energy,S5,Day 2,09:00,10:15,FORUM,Forum Room,82
+AI05,Vengarl's Procurement of Digital Infrastructure,AI & Data,S5,Day 2,09:00,10:15,STUDIO,Studio 3,65
+[?2004hroot@18ce3ab81cbe:/app# python3 - <<'PY'
+[?2004l[?2004h> import csv
+[?2004l[?2004h> for f in ['sessions.csv','slots.csv','rooms.csv','speakers.csv','dependencies.csv','audience_conflicts.csv']:
+[?2004l[?2004h>  print('\n###',f)
+[?2004l[?2004h>  with open(f,newline='') as h:
+[?2004l[?2004h>   for r in csv.DictReader(h): print(r)
+[?2004l[?2004h> PY
+[?2004l
+### sessions.csv
+{'session_id': 'AI01', 'title': 'The Emerald Protocol: Architecture of a New Age', 'track': 'AI & Data', 'presenter_ids': 'P01;P02', 'attendance_p90': '190', 'required_features': 'stage', 'allowed_slots': 'S1;S2;S3', 'locked_slot': '', 'preferred_slot': 'S2', 'preferred_room': 'HALL', 'priority_weight': '3'}
+{'session_id': 'AI02', 'title': "Lucatiel's Distributed Systems: Beyond the Pilot", 'track': 'AI & Data', 'presenter_ids': 'P03', 'attendance_p90': '78', 'required_features': 'screen', 'allowed_slots': 'S2;S3;S4;S5', 'locked_slot': '', 'preferred_slot': 'S3', 'preferred_room': 'STUDIO', 'priority_weight': '2'}
+{'session_id': 'AI03', 'title': "Shanalotte's Trusted Data Repository", 'track': 'AI & Data', 'presenter_ids': 'P04', 'attendance_p90': '48', 'required_features': 'computers', 'allowed_slots': 'S1;S4', 'locked_slot': '', 'preferred_slot': 'S1', 'preferred_room': 'LAB', 'priority_weight': '2'}
+{'session_id': 'AI04', 'title': "Nashandra's Synthetic Intelligence Framework", 'track': 'AI & Data', 'presenter_ids': 'P05', 'attendance_p90': '72', 'required_features': 'screen', 'allowed_slots': 'S1;S4;S5', 'locked_slot': '', 'preferred_slot': 'S4', 'preferred_room': 'STUDIO', 'priority_weight': '1'}
+{'session_id': 'AI05', 'title': "Vengarl's Procurement of Digital Infrastructure", 'track': 'AI & Data', 'presenter_ids': 'P06', 'attendance_p90': '65', 'required_features': 'roundtable', 'allowed_slots': 'S1;S4;S5', 'locked_slot': '', 'preferred_slot': 'S5', 'preferred_room': 'STUDIO', 'priority_weight': '2'}
+{'session_id': 'CL01', 'title': 'The Silent Oracle: Engineering a Sustainable Grid', 'track': 'Climate & Energy', 'presenter_ids': 'P07;P16', 'attendance_p90': '175', 'required_features': 'stage', 'allowed_slots': 'S3;S4;S5', 'locked_slot': '', 'preferred_slot': 'S4', 'preferred_room': 'HALL', 'priority_weight': '3'}
+{'session_id': 'CL02', 'title': "Lenigrast's Hardware Workshop: Grid Flexibility", 'track': 'Climate & Energy', 'presenter_ids': 'P08', 'attendance_p90': '55', 'required_features': 'computers', 'allowed_slots': 'S1;S2;S3', 'locked_slot': '', 'preferred_slot': 'S2', 'preferred_room': 'LAB', 'priority_weight': '2'}
+{'session_id': 'CL03', 'title': "Wellager's Treasury: Financing Digital Transformation", 'track': 'Climate & Energy', 'presenter_ids': 'P09;P10', 'attendance_p90': '105', 'required_features': 'hybrid;roundtable', 'allowed_slots': 'S2;S3;S5', 'locked_slot': '', 'preferred_slot': 'S3', 'preferred_room': 'FORUM', 'priority_weight': '3'}
+{'session_id': 'CL04', 'title': "The Ancient Dragon's Metrics: Measuring System Resilience", 'track': 'Climate & Energy', 'presenter_ids': 'P11', 'attendance_p90': '82', 'required_features': 'hybrid', 'allowed_slots': 'S1;S4;S5', 'locked_slot': '', 'preferred_slot': 'S5', 'preferred_room': 'FORUM', 'priority_weight': '2'}
+{'session_id': 'CL05', 'title': "Carhillion's Collaborative Energy Architecture", 'track': 'Climate & Energy', 'presenter_ids': 'P12;P06', 'attendance_p90': '48', 'required_features': 'roundtable', 'allowed_slots': 'S1;S4;S5', 'locked_slot': '', 'preferred_slot': 'S4', 'preferred_room': 'FORUM', 'priority_weight': '1'}
+{'session_id': 'PS01', 'title': "Nashandra's Identity Protocol: Cross-Agency Authentication", 'track': 'Public Systems', 'presenter_ids': 'P05;P13', 'attendance_p90': '120', 'required_features': 'hybrid', 'allowed_slots': 'S1;S2;S3;S4', 'locked_slot': '', 'preferred_slot': 'S4', 'preferred_room': 'FORUM', 'priority_weight': '3'}
+{'session_id': 'PS02', 'title': "Creighton and Targray's Procurement Framework", 'track': 'Public Systems', 'presenter_ids': 'P03;P14', 'attendance_p90': '78', 'required_features': 'roundtable', 'allowed_slots': 'S1;S2;S3;S4', 'locked_slot': '', 'preferred_slot': 'S1', 'preferred_room': 'STUDIO', 'priority_weight': '2'}
+{'session_id': 'PS03', 'title': "Forlorn's Open Source Service Architecture", 'track': 'Public Systems', 'presenter_ids': 'P15', 'attendance_p90': '52', 'required_features': 'computers', 'allowed_slots': 'S2;S3;S4', 'locked_slot': '', 'preferred_slot': 'S3', 'preferred_room': 'LAB', 'priority_weight': '2'}
+{'session_id': 'PS04', 'title': 'The Looking Glass Protocol: Emergency Systems Design', 'track': 'Public Systems', 'presenter_ids': 'P16', 'attendance_p90': '155', 'required_features': 'stage', 'allowed_slots': 'S3;S4;S5', 'locked_slot': '', 'preferred_slot': 'S5', 'preferred_room': 'HALL', 'priority_weight': '3'}
+{'session_id': 'TR01', 'title': "Ornifex's Assurance Standards: The Opening Deployment", 'track': 'Trust & Safety', 'presenter_ids': 'P17', 'attendance_p90': '180', 'required_features': 'stage', 'allowed_slots': 'S1', 'locked_slot': 'S1', 'preferred_slot': 'S1', 'preferred_room': 'HALL', 'priority_weight': '3'}
+{'session_id': 'TR02', 'title': "Alsanna's Incident Response: Containing the Corruption", 'track': 'Trust & Safety', 'presenter_ids': 'P07;P18', 'attendance_p90': '80', 'required_features': 'screen', 'allowed_slots': 'S2;S3;S4', 'locked_slot': '', 'preferred_slot': 'S2', 'preferred_room': 'STUDIO', 'priority_weight': '2'}
+{'session_id': 'TR03', 'title': "Aldia's Live Red-Team Experiment: Breaking the System", 'track': 'Trust & Safety', 'presenter_ids': 'P19', 'attendance_p90': '110', 'required_features': 'livestream', 'allowed_slots': 'S3;S4;S5', 'locked_slot': '', 'preferred_slot': 'S3', 'preferred_room': 'HALL', 'priority_weight': '3'}
+{'session_id': 'TR04', 'title': 'The Mytha Protocol: Cross-Border Data Integrity', 'track': 'Trust & Safety', 'presenter_ids': 'P11;P20', 'attendance_p90': '55', 'required_features': 'screen', 'allowed_slots': 'S2;S3;S4;S5', 'locked_slot': '', 'preferred_slot': 'S5', 'preferred_room': 'LAB', 'priority_weight': '1'}
+
+### slots.csv
+{'slot_id': 'S1', 'day': 'Day 1', 'start_time': '09:00', 'end_time': '10:15', 'order_index': '1'}
+{'slot_id': 'S2', 'day': 'Day 1', 'start_time': '10:45', 'end_time': '12:00', 'order_index': '2'}
+{'slot_id': 'S3', 'day': 'Day 1', 'start_time': '13:15', 'end_time': '14:30', 'order_index': '3'}
+{'slot_id': 'S4', 'day': 'Day 1', 'start_time': '15:00', 'end_time': '16:15', 'order_index': '4'}
+{'slot_id': 'S5', 'day': 'Day 2', 'start_time': '09:00', 'end_time': '10:15', 'order_index': '5'}
+
+### rooms.csv
+{'room_id': 'HALL', 'room_name': 'Grand Hall', 'capacity': '220', 'features': 'screen;stage;accessible;hybrid;recording;livestream', 'unavailable_slots': ''}
+{'room_id': 'FORUM', 'room_name': 'Forum Room', 'capacity': '130', 'features': 'screen;accessible;hybrid;recording;roundtable', 'unavailable_slots': 'S4'}
+{'room_id': 'STUDIO', 'room_name': 'Studio 3', 'capacity': '90', 'features': 'screen;accessible;roundtable', 'unavailable_slots': ''}
+{'room_id': 'LAB', 'room_name': 'Digital Lab', 'capacity': '60', 'features': 'screen;accessible;roundtable;computers', 'unavailable_slots': 'S5'}
+
+### speakers.csv
+{'speaker_id': 'P01', 'speaker_name': 'Emerald Herald', 'available_slots': 'ALL'}
+{'speaker_id': 'P02', 'speaker_name': 'King Vendrick', 'available_slots': 'ALL'}
+{'speaker_id': 'P03', 'speaker_name': 'Lucatiel of Mirrah', 'available_slots': 'S1;S3'}
+{'speaker_id': 'P04', 'speaker_name': 'Shanalotte', 'available_slots': 'S1;S4'}
+{'speaker_id': 'P05', 'speaker_name': 'Nashandra', 'available_slots': 'S2;S4'}
+{'speaker_id': 'P06', 'speaker_name': 'Vengarl of Forossa', 'available_slots': 'S1;S5'}
+{'speaker_id': 'P07', 'speaker_name': 'Alsanna the Silent Oracle', 'available_slots': 'S2;S4'}
+{'speaker_id': 'P08', 'speaker_name': 'Blacksmith Lenigrast', 'available_slots': 'ALL'}
+{'speaker_id': 'P09', 'speaker_name': 'Chancellor Wellager', 'available_slots': 'ALL'}
+{'speaker_id': 'P10', 'speaker_name': 'Maughlin the Armourer', 'available_slots': 'ALL'}
+{'speaker_id': 'P11', 'speaker_name': 'Ancient Dragon', 'available_slots': 'S4;S5'}
+{'speaker_id': 'P12', 'speaker_name': 'Carhillion of the Fold', 'available_slots': 'S1'}
+{'speaker_id': 'P13', 'speaker_name': 'Creighton the Wanderer', 'available_slots': 'ALL'}
+{'speaker_id': 'P14', 'speaker_name': 'Blue Sentinel Targray', 'available_slots': 'ALL'}
+{'speaker_id': 'P15', 'speaker_name': 'Forlorn', 'available_slots': 'ALL'}
+{'speaker_id': 'P16', 'speaker_name': 'Looking Glass Knight', 'available_slots': 'S4;S5'}
+{'speaker_id': 'P17', 'speaker_name': 'Ornifex', 'available_slots': 'S1'}
+{'speaker_id': 'P18', 'speaker_name': 'Benhart of Jugo', 'available_slots': 'S2'}
+{'speaker_id': 'P19', 'speaker_name': 'Aldia', 'available_slots': ' S3'}
+{'speaker_id': 'P20', 'speaker_name': 'Queen Mytha', 'available_slots': 'S4'}
+
+### dependencies.csv
+{'before_session': 'AI01', 'after_session': 'AI02', 'relation': 'immediately_before'}
+{'before_session': 'CL02', 'after_session': 'CL03', 'relation': 'before'}
+{'before_session': 'PS02', 'after_session': 'PS03', 'relation': 'before'}
+{'before_session': 'TR02', 'after_session': 'TR03', 'relation': 'immediately_before'}
+
+### audience_conflicts.csv
+{'session_a': 'AI02', 'session_b': 'PS02', 'reason': 'Shared executive delegation'}
+{'session_a': 'AI04', 'session_b': 'CL05', 'reason': 'Shared innovation cohort'}
+{'session_a': 'CL03', 'session_b': 'PS01', 'reason': 'Shared infrastructure delegates'}
+{'session_a': 'CL04', 'session_b': 'TR04', 'reason': 'Overlapping oversight delegates'}
+{'session_a': 'PS02', 'session_b': 'TR02', 'reason': 'Public procurement delegation'}
+{'session_a': 'AI05', 'session_b': 'TR03', 'reason': 'Shared governance practitioners'}
+{'session_a': 'PS04', 'session_b': 'CL01', 'reason': 'Emergency infrastructure leadership cohort'}
+[?2004hroot@18ce3ab81cbe:/app# cat > /tmp/analyze.py <<'PY'
+[?2004l[?2004h> import csv, itertools
+[?2004l[?2004h> from collections import defaultdict
+[?2004l[?2004h> 
+[?2004l[?2004h> def rows(f):
+[?2004l[?2004h>  with open('/app/'+f,newline='') as h: return list(csv.DictReader(h))
+[?2004l[?2004h> S=rows('sessions.csv'); SL=rows('slots.csv'); R=rows('rooms.csv'); SP=rows('speakers.csv'); D=rows('dependencies.csv'); A=rows('audience_conflicts.csv')
+[?2004l[?2004h> print('SESSIONS')
+[?2004l[?2004h> for s in S:
+[?2004l[?2004h>  print(s['session_id'], 'w='+s['priority_weight'], 'allowed='+s['allowed_slots'], 'locked='+repr(s['locked_slot']), 'prefslot='+s['preferred_slot'], 'prefroom='+s['preferred_room'], 'req='+s['required_features'], 'att='+s['attendance_p90'], 'pres='+s['presenter_ids'])
+[?2004l[?2004h> print('\nSLOTS')
+[?2004l[?2004h> for x in SL: print(x)
+[?2004l[?2004h> print('\nROOMS')
+[?2004l[?2004h> for x in R: print(x)
+[?2004l[?2004h> print('\nSPEAKERS')
+[?2004l[?2004h> for x in SP: print(x['speaker_id'],x['available_slots'])
+[?2004l[?2004h> print('\nDEPENDENCIES')
+[?2004l[?2004h> for x in D: print(x)
+[?2004l[?2004h> print('\nAUDIENCE')
+[?2004l[?2004h> for x in A: print(x)
+[?2004l[?2004h> print('\nSUM WEIGHT',sum(int(x['priority_weight']) for x in S),'MAX',2*sum(int(x['priority_weight']) for x in S))
+[?2004l[?2004h> # Load existing schedule
+[?2004l[?2004h> sch=rows('schedule.csv')
+[?2004l[?2004h> print('\nEXISTING SCORE')
+[?2004l[?2004h> sc=0
+[?2004l[?2004h> for s in S:
+[?2004l[?2004h>  r=next(x for x in sch if x['session_id']==s['session_id'])
+[?2004l[?2004h>  p=int(s['priority_weight'])
+[?2004l[?2004h>  if r['slot_id']==s['preferred_slot']: sc+=p
+[?2004l[?2004h>  if r['room_id']==s['preferred_room']: sc+=p
+[?2004l[?2004h>  print(s['session_id'],r['slot_id'],r['room_id'],'slotmatch',r['slot_id']==s['preferred_slot'],'roommatch',r['room_id']==s['preferred_room'],'points',p if r['slot_id']==s['preferred_slot'] else 0,p if r['room_id']==s['preferred_room'] else 0)
+[?2004l[?2004h> print('SCORE',sc)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/analyze.py
+[?2004lSESSIONS
+AI01 w=3 allowed=S1;S2;S3 locked='' prefslot=S2 prefroom=HALL req=stage att=190 pres=P01;P02
+AI02 w=2 allowed=S2;S3;S4;S5 locked='' prefslot=S3 prefroom=STUDIO req=screen att=78 pres=P03
+AI03 w=2 allowed=S1;S4 locked='' prefslot=S1 prefroom=LAB req=computers att=48 pres=P04
+AI04 w=1 allowed=S1;S4;S5 locked='' prefslot=S4 prefroom=STUDIO req=screen att=72 pres=P05
+AI05 w=2 allowed=S1;S4;S5 locked='' prefslot=S5 prefroom=STUDIO req=roundtable att=65 pres=P06
+CL01 w=3 allowed=S3;S4;S5 locked='' prefslot=S4 prefroom=HALL req=stage att=175 pres=P07;P16
+CL02 w=2 allowed=S1;S2;S3 locked='' prefslot=S2 prefroom=LAB req=computers att=55 pres=P08
+CL03 w=3 allowed=S2;S3;S5 locked='' prefslot=S3 prefroom=FORUM req=hybrid;roundtable att=105 pres=P09;P10
+CL04 w=2 allowed=S1;S4;S5 locked='' prefslot=S5 prefroom=FORUM req=hybrid att=82 pres=P11
+CL05 w=1 allowed=S1;S4;S5 locked='' prefslot=S4 prefroom=FORUM req=roundtable att=48 pres=P12;P06
+PS01 w=3 allowed=S1;S2;S3;S4 locked='' prefslot=S4 prefroom=FORUM req=hybrid att=120 pres=P05;P13
+PS02 w=2 allowed=S1;S2;S3;S4 locked='' prefslot=S1 prefroom=STUDIO req=roundtable att=78 pres=P03;P14
+PS03 w=2 allowed=S2;S3;S4 locked='' prefslot=S3 prefroom=LAB req=computers att=52 pres=P15
+PS04 w=3 allowed=S3;S4;S5 locked='' prefslot=S5 prefroom=HALL req=stage att=155 pres=P16
+TR01 w=3 allowed=S1 locked='S1' prefslot=S1 prefroom=HALL req=stage att=180 pres=P17
+TR02 w=2 allowed=S2;S3;S4 locked='' prefslot=S2 prefroom=STUDIO req=screen att=80 pres=P07;P18
+TR03 w=3 allowed=S3;S4;S5 locked='' prefslot=S3 prefroom=HALL req=livestream att=110 pres=P19
+TR04 w=1 allowed=S2;S3;S4;S5 locked='' prefslot=S5 prefroom=LAB req=screen att=55 pres=P11;P20
+
+SLOTS
+{'slot_id': 'S1', 'day': 'Day 1', 'start_time': '09:00', 'end_time': '10:15', 'order_index': '1'}
+{'slot_id': 'S2', 'day': 'Day 1', 'start_time': '10:45', 'end_time': '12:00', 'order_index': '2'}
+{'slot_id': 'S3', 'day': 'Day 1', 'start_time': '13:15', 'end_time': '14:30', 'order_index': '3'}
+{'slot_id': 'S4', 'day': 'Day 1', 'start_time': '15:00', 'end_time': '16:15', 'order_index': '4'}
+{'slot_id': 'S5', 'day': 'Day 2', 'start_time': '09:00', 'end_time': '10:15', 'order_index': '5'}
+
+ROOMS
+{'room_id': 'HALL', 'room_name': 'Grand Hall', 'capacity': '220', 'features': 'screen;stage;accessible;hybrid;recording;livestream', 'unavailable_slots': ''}
+{'room_id': 'FORUM', 'room_name': 'Forum Room', 'capacity': '130', 'features': 'screen;accessible;hybrid;recording;roundtable', 'unavailable_slots': 'S4'}
+{'room_id': 'STUDIO', 'room_name': 'Studio 3', 'capacity': '90', 'features': 'screen;accessible;roundtable', 'unavailable_slots': ''}
+{'room_id': 'LAB', 'room_name': 'Digital Lab', 'capacity': '60', 'features': 'screen;accessible;roundtable;computers', 'unavailable_slots': 'S5'}
+
+SPEAKERS
+P01 ALL
+P02 ALL
+P03 S1;S3
+P04 S1;S4
+P05 S2;S4
+P06 S1;S5
+P07 S2;S4
+P08 ALL
+P09 ALL
+P10 ALL
+P11 S4;S5
+P12 S1
+P13 ALL
+P14 ALL
+P15 ALL
+P16 S4;S5
+P17 S1
+P18 S2
+P19  S3
+P20 S4
+
+DEPENDENCIES
+{'before_session': 'AI01', 'after_session': 'AI02', 'relation': 'immediately_before'}
+{'before_session': 'CL02', 'after_session': 'CL03', 'relation': 'before'}
+{'before_session': 'PS02', 'after_session': 'PS03', 'relation': 'before'}
+{'before_session': 'TR02', 'after_session': 'TR03', 'relation': 'immediately_before'}
+
+AUDIENCE
+{'session_a': 'AI02', 'session_b': 'PS02', 'reason': 'Shared executive delegation'}
+{'session_a': 'AI04', 'session_b': 'CL05', 'reason': 'Shared innovation cohort'}
+{'session_a': 'CL03', 'session_b': 'PS01', 'reason': 'Shared infrastructure delegates'}
+{'session_a': 'CL04', 'session_b': 'TR04', 'reason': 'Overlapping oversight delegates'}
+{'session_a': 'PS02', 'session_b': 'TR02', 'reason': 'Public procurement delegation'}
+{'session_a': 'AI05', 'session_b': 'TR03', 'reason': 'Shared governance practitioners'}
+{'session_a': 'PS04', 'session_b': 'CL01', 'reason': 'Emergency infrastructure leadership cohort'}
+
+SUM WEIGHT 40 MAX 80
+
+EXISTING SCORE
+AI01 S2 HALL slotmatch True roommatch True points 3 3
+AI02 S3 STUDIO slotmatch True roommatch True points 2 2
+AI03 S1 LAB slotmatch True roommatch True points 2 2
+AI04 S4 STUDIO slotmatch True roommatch True points 1 1
+AI05 S5 STUDIO slotmatch True roommatch True points 2 2
+CL01 S4 HALL slotmatch True roommatch True points 3 3
+CL02 S2 LAB slotmatch True roommatch True points 2 2
+CL03 S3 FORUM slotmatch True roommatch True points 3 3
+CL04 S5 FORUM slotmatch True roommatch True points 2 2
+CL05 S1 FORUM slotmatch False roommatch True points 0 1
+PS01 S2 FORUM slotmatch False roommatch True points 0 3
+PS02 S1 STUDIO slotmatch True roommatch True points 2 2
+PS03 S3 LAB slotmatch True roommatch True points 2 2
+PS04 S5 HALL slotmatch True roommatch True points 3 3
+TR01 S1 HALL slotmatch True roommatch True points 3 3
+TR02 S2 STUDIO slotmatch True roommatch True points 2 2
+TR03 S3 HALL slotmatch True roommatch True points 3 3
+TR04 S4 LAB slotmatch False roommatch True points 0 1
+SCORE 75
+[?2004hroot@18ce3ab81cbe:/app# cat > /tmp/validate_candidate.py <<'PY'
+[?2004l[?2004h> import csv
+[?2004l[?2004h> from collections import defaultdict
+[?2004l[?2004h> 
+[?2004ls[?2004h> def read(name):
+[?2004les[?2004h>     with open('/app/'+name, newline='') as f:
+[?2004lssi[?2004h>         return list(csv.DictReader(f))
+[?2004l[?2004h> 
+[?2004l[?2004h> sessions=read('sessions.csv'); slots=read('slots.csv'); rooms=read('rooms.csv'); speakers=read('speakers.csv'); deps=read('dependencies.csv'); conflicts=read('audience_conflicts.csv'); sched=read('schedule.csv')
+[?2004l[?2004h> slot_by_id={x['slot_id']:x for x in slots}; room_by_id={x['room_id']:x for x in rooms}; speaker_by_id={x['speaker_id']:x for x in speakers}
+[?2004l[?2004h> session_by_id={x['session_id']:x for x in sessions}
+[?2004l[?2004h> errors=[]
+[?2004l[?2004h> def check(cond,msg):
+[?2004l[?2004h>     if not cond: errors.append(msg)
+[?2004l[?2004h> # Exact source coverage/uniqueness and row metadata
+[?2004l[?2004h> check(len(sched)==len(sessions), f'schedule row count {len(sched)} != {len(sessions)}')
+[?2004l[?2004h> check([x['session_id'] for x in sched] and len(set(x['session_id'] for x in sched))==len(sched), 'schedule session IDs are not unique')
+[?2004l[?2004h> check(set(x['session_id'] for x in sched)==set(session_by_id), 'schedule session IDs differ from source')
+[?2004l[?2004h> for r in sched:
+[?2004l[?2004h>     s=session_by_id.get(r['session_id'])
+[?2004l [?2004h>     if not s: continue
+[?2004l[?2004h>     for col in ['title','track','attendance_p90']:
+[?2004l[?2004h>         check(r[col]==s[col], f"{r['session_id']} {col}: {r[col]!r} != {s[col]!r}")
+[?2004l[?2004h>     sl=slot_by_id.get(r['slot_id']); rm=room_by_id.get(r['room_id'])
+[?2004l[?2004h>     if not sl or not rm:
+[?2004lt[?2004h>         check(False,f"{r['session_id']} unknown slot/room"); continue
+[?2004l[?2004h>     for col in ['day','start_time','end_time']:
+[?2004l[?2004h>         check(r[col]==sl[col], f"{r['session_id']} slot metadata {col} mismatch")
+[?2004l[?2004h>     check(r['room_name']==rm['room_name'], f"{r['session_id']} room_name mismatch")
+[?2004l[?2004h> # Slot eligibility and locks
+[?2004l[?2004h> for r in sched:
+[?2004l[?2004h>     s=session_by_id[r['session_id']]
+[?2004l[?2004h>     allowed=s['allowed_slots'].split(';')
+[?2004l[?2004h>     check(r['slot_id'] in allowed, f"{r['session_id']} slot {r['slot_id']} not allowed")
+[?2004l[?2004h>     if s['locked_slot']:
+[?2004l[?2004h>         check(r['slot_id']==s['locked_slot'], f"{r['session_id']} locked slot mismatch")
+[?2004l[?2004h> # Room-slot uniqueness, capacity, closures, features, room capacity
+[?2004l[?2004h> by_slot_room=defaultdict(list); by_slot_track=defaultdict(lambda:defaultdict(list)); by_slot_speaker=defaultdict(lambda:defaultdict(list)); counts=defaultdict(int)
+[?2004l[?2004h> open_rooms={x:[] for x in slot_by_id}
+[?2004l[?2004h> for sl in slots:
+[?2004l[?2004h>     for rm in rooms:
+[?2004l[?2004h>         if sl['slot_id'] not in rm['unavailable_slots'].split(';'):
+[?2004l[?2004h>             open_rooms[sl['slot_id']].append(rm['room_id'])
+[?2004l[?2004h> for r in sched:
+[?2004l[?2004h>     rm=room_by_id[r['room_id']]; s=session_by_id[r['session_id']]
+[?2004l[?2004h>     check(rm['capacity'].isdigit() and int(rm['capacity'])>=int(s['attendance_p90']), f"{r['session_id']} room capacity insufficient")
+[?2004l[?2004h>     req=set(s['required_features'].split(';'))
+[?2004l[?2004h>     have=set(rm['features'].split(';'))
+[?2004l[?2004h>     check(req <= have, f"{r['session_id']} missing features {req-have}")
+[?2004l[?2004h>     if r['slot_id'] in rm['unavailable_slots'].split(';'):
+[?2004l[?2004h>         check(False,f"{r['session_id']} uses closed room {r['room_id']} in {r['slot_id']}")
+[?2004l[?2004h>     by_slot_room[(r['slot_id'],r['room_id'])].append(r['session_id'])
+[?2004l[?2004h>     by_slot_track[r['slot_id']][s['track']].append(r['session_id'])
+[?2004l[?2004h>     counts[r['slot_id']]+=1
+[?2004l[?2004h> for k,v in by_slot_room.items():
+[?2004l[?2004h>     check(len(v)==1, f"room-slot reused {k}: {v}")
+[?2004l[?2004h> for k,v in by_slot_track.items():
+[?2004l[?2004h>     for track,x in v.items():
+[?2004l[?2004h>         check(len(x)<=1, f"track {track} overlaps in {k}: {x}")
+[?2004l[?2004h> for sid,ids in counts.items():
+[?2004l[?2004h>     check(ids<=len(open_rooms[sid]), f"slot {sid} capacity exceeded")
+[?2004l[?2004h> # Presenters: existence, availability, double booking
+[?2004l[?2004h> for r in sched:
+[?2004l[?2004h>     s=session_by_id[r['session_id']]
+[?2004l[?2004h>     ids=[x.strip() for x in s['presenter_ids'].split(';')]
+[?2004l[?2004h>     for p in ids:
+[?2004l[?2004h>         check(p in speaker_by_id, f"{r['session_id']} unknown presenter {p}")
+[?2004l[?2004h>         if p in speaker_by_id:
+[?2004l[?2004h>             av=speaker_by_id[p]['available_slots']
+[?2004l[?2004h>             check(av=='ALL' or r['slot_id'] in av.split(';'), f"{r['session_id']} presenter {p} unavailable in {r['slot_id']}")
+[?2004l[?2004h>     for p in ids:
+[?2004l[?2004h>         by_slot_speaker[r['slot_id']][p].append(r['session_id'])
+[?2004l[?2004h> for sid,ps in by_slot_speaker.items():
+[?2004l[?2004h>     for p,ids in ps.items():
+[?2004l[?2004h>         check(len(ids)==1, f"presenter {p} double-booked in {sid}: {ids}")
+[?2004l[?2004h> # Audience conflicts
+[?2004l[?2004h> for x in conflicts:
+[?2004l[?2004h>     a=next(r for r in sched if r['session_id']==x['session_a']); b=next(r for r in sched if r['session_id']==x['session_b'])
+[?2004l[?2004h>     check(a['slot_id']!=b['slot_id'], f"audience conflict {x['session_a']}/{x['session_b']} same slot")
+[?2004l[?2004h> # Dependencies
+[?2004l[?2004h> slot_order={x['slot_id']:int(x['order_index']) for x in slots}
+[?2004l[?2004h> for d in deps:
+[?2004l[?2004h>     a=next(r for r in sched if r['session_id']==d['before_session']); b=next(r for r in sched if r['session_id']==d['after_session'])
+[?2004l[?2004h>     if d['relation']=='before':
+[?2004l[?2004h>         check(slot_order[a['slot_id']] < slot_order[b['slot_id']], f"dependency {a['session_id']} -> {b['session_id']} order violation")
+[?2004l[?2004h>     elif d['relation']=='immediately_before':
+[?2004l[?2004h>         check(slot_order[b['slot_id']]-slot_order[a['slot_id']]==1, f"immediate dependency {a['session_id']} -> {b['session_id']} not consecutive slots")
+[?2004l[?2004h>     else: check(False,'unknown dependency relation')
+[?2004l[?2004h> # Preference arithmetic
+[?2004l[?2004h> sp=0; rp=0
+[?2004l[?2004h> for r in sched:
+[?2004l[?2004h>     s=session_by_id[r['session_id']]; w=int(s['priority_weight'])
+[?2004l[?2004h>     if r['slot_id']==s['preferred_slot']: sp+=w
+[?2004l[?2004h>     if r['room_id']==s['preferred_room']: rp+=w
+[?2004l[?2004h> print('slot points',sp,'/',sum(int(x['priority_weight']) for x in sessions))
+[?2004l[?2004h> print('room points',rp,'/',sum(int(x['priority_weight']) for x in sessions))
+[?2004l[?2004h> print('total',sp+rp,'/80')
+[?2004l[?2004h> print('slot counts',dict(counts))
+[?2004l[?2004h> print('open rooms',open_rooms)
+[?2004l[?2004h> if errors:
+[?2004l[?2004h>  print('\nERRORS:')
+[?2004l[?2004h>  for e in errors: print('-',e)
+[?2004l[?2004h> else:
+[?2004l[?2004h>  print('\nALL HARD CONSTRAINT CHECKS PASS')
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/validate_candidate.py
+[?2004lslot points 35 / 40
+room points 40 / 40
+total 75 /80
+slot counts {'S1': 4, 'S2': 4, 'S3': 4, 'S4': 3, 'S5': 3}
+open rooms {'S1': ['HALL', 'FORUM', 'STUDIO', 'LAB'], 'S2': ['HALL', 'FORUM', 'STUDIO', 'LAB'], 'S3': ['HALL', 'FORUM', 'STUDIO', 'LAB'], 'S4': ['HALL', 'STUDIO', 'LAB'], 'S5': ['HALL', 'FORUM', 'STUDIO']}
+
+ERRORS:
+- TR03 presenter P19 unavailable in S3
+[?2004hroot@18ce3ab81cbe:/app# python3 - <<'PY'
+[?2004l[?2004h> for line in open('/app/speakers.csv','rb').read().splitlines():
+[?2004l[?2004h>  if b'P19' in line or b'P18' in line: print(line)
+[?2004l[?2004h> PY
+[?2004lb'P18,Benhart of Jugo,S2'
+b'P19,Aldia, S3'
+[?2004hroot@18ce3ab81cbe:/app# sed -n '20,23p' /app/speakers.csv | cat -A
+[?2004lP19,Aldia, S3$
+P20,Queen Mytha,S4$
+[?2004hroot@18ce3ab81cbe:/app# cat > /tmp/solve.py <<'PY'
+[?2004l[?2004h> import csv, sys
+[?2004l,[?2004h> from collections import defaultdict
+[?2004l[?2004h> 
+[?2004lt[?2004h> BASE='/app/'
+[?2004l[?2004h> def read(name):
+[?2004l[?2004h>     with open(BASE+name,newline='') as f: return list(csv.DictReader(f))
+[?2004l[?2004h> def toks(s): return [x.strip() for x in s.split(';') if x.strip()]
+[?2004l[?2004h> def all_tokens(s): return s=='ALL'
+[?2004l[?2004h> S=read('sessions.csv'); SL=read('slots.csv'); R=read('rooms.csv'); SP=read('speakers.csv'); D=read('dependencies.csv'); AC=read('audience_conflicts.csv')
+[?2004l[?2004h> slot_by_id={x['slot_id']:x for x in SL}; room_by_id={x['room_id']:x for x in R}; sp_by_id={x['speaker_id']:x for x in SP}
+[?2004l[?2004h> order={x['slot_id']:int(x['order_index']) for x in SL}
+[?2004l[?2004h> sessions={x['session_id']:x for x in S}
+[?2004l[?2004h> # open room ids per slot, in rooms.csv order
+[?2004l[?2004h> open_rooms={x['slot_id']:[] for x in SL}
+[?2004l[?2004h> for sl in SL:
+[?2004l[?2004h>  for rm in R:
+[?2004l[?2004h>   if sl['slot_id'] not in toks(rm['unavailable_slots']): open_rooms[sl['slot_id']].append(rm['room_id'])
+[?2004l[?2004h> # candidate individual options
+[?2004l[?2004h> cand={}
+[?2004l[?2004h> for s in S:
+[?2004l[?2004h>  opts=[]
+[?2004l[?2004h>  allowed=set(toks(s['allowed_slots']))
+[?2004l[?2004h>  if s['locked_slot']: allowed={s['locked_slot']}
+[?2004l[?2004h>  for sl in SL:
+[?2004l[?2004h>   sid=sl['slot_id']
+[?2004l[?2004h>   if sid not in allowed: continue
+[?2004l[?2004h>   for rm in R:
+[?2004l[?2004h>    rid=rm['room_id']
+[?2004l[?2004h>    if sid in toks(rm['unavailable_slots']): continue
+[?2004l[?2004h>    if int(rm['capacity'])<int(s['attendance_p90']): continue
+[?2004l[?2004h>    if not set(toks(s['required_features'])).issubset(set(toks(rm['features']))): continue
+[?2004l[?2004h>    ok=True
+[?2004l[?2004h>    for p in toks(s['presenter_ids']):
+[?2004l[?2004h>     if p not in sp_by_id: ok=False; break
+[?2004l[?2004h>     av=sp_by_id[p]['available_slots']
+[?2004l[?2004h>     if av!='ALL' and sid not in toks(av): ok=False; break
+[?2004l[?2004h>    if ok: opts.append((sid,rid))
+[?2004l[?2004h>  cand[s['session_id']]=opts
+[?2004l[?2004h>  print(s['session_id'], ' | '.join(f'{a}/{b}' for a,b in opts))
+[?2004l[?2004h> # constraints data
+[?2004l[?2004h> aud=[]
+[?2004l[?2004h> for x in AC: aud.append((x['session_a'],x['session_b']))
+[?2004l[?2004h> deps=[]
+[?2004l[?2004h> for x in D: deps.append((x['before_session'],x['after_session'],x['relation']))
+[?2004l[?2004h> ids=[x['session_id'] for x in S]
+[?2004l[?2004h> # state checks incrementally
+[?2004l[?2004h> def compatible(a,b):
+[?2004l[?2004h>  # a,b=(sid,slot,room)
+[?2004l[?2004h>  sa,aa,ra=a; sb,ab,rb=b
+[?2004l[?2004h>  if aa==ab and (ra==rb or sessions[sa]['track']==sessions[sb]['track']): return False
+[?2004l[?2004h>  # presenter conflict in same slot
+[?2004l[?2004h>  for x in toks(sessions[sa]['presenter_ids'])|toks(sessions[sb]['presenter_ids']):
+[?2004l[?2004h>   if x in toks(sessions[sa]['presenter_ids']) and x in toks(sessions[sb]['presenter_ids']) and aa==ab: return False
+[?2004l[?2004h>  return True
+[?2004l[?2004h> best=None; count=0
+[?2004l[?2004h> def score(assign):
+[?2004l[?2004h>  total=0
+[?2004l[?2004h>  for s in S:
+[?2004l[?2004h>   sid=s['session_id']; slot,room=assign[sid]
+[?2004l[?2004h>   w=int(s['priority_weight'])
+[?2004l[?2004h>   if slot==s['preferred_slot']: total+=w
+[?2004l[?2004h>   if room==s['preferred_room']: total+=w
+[?2004l[?2004h>  return total
+[?2004l[?2004h> # search with simple ordering by candidate count then id
+[?2004l[?2004h> def dfs(assign, used_room, used_track, used_speaker, slot_counts):
+[?2004l[?2004h>  global best,count
+[?2004l[?2004h>  if len(assign)==len(ids):
+[?2004l[?2004h>   count+=1
+[?2004l[?2004h>   sc=score(assign)
+[?2004l[?2004h>   if best is None or sc>best[0]:
+[?2004l[?2004h>    best=(sc,dict(assign))
+[?2004l[?2004h>   return
+[?2004l[?2004h>  # choose unassigned with fewest remaining options dynamically
+[?2004l[?2004h>  un=[x for x in ids if x not in assign]
+[?2004l[?2004h>  # simple static order: most constrained first
+[?2004l[?2004h>  sid=min(un,key=lambda x:(len(cand[x]),x))
+[?2004l[?2004h>  for opt in cand[sid]:
+[?2004l[?2004h>   slot,room=opt
+[?2004l[?2004h>   # slot capacity
+[?2004l[?2004h>   if slot_counts[slot]>=len(open_rooms[slot]): continue
+[?2004l[?2004h>   if (slot,room) in used_room: continue
+[?2004l[?2004h>   if any(track==sessions[sid]['track'] for (ss,track) in used_track if ss==slot): continue
+[?2004l[?2004h>   bad=False
+[?2004l[?2004h>   for p in toks(sessions[sid]['presenter_ids']):
+[?2004l[?2004h>    for (ss,pp) in used_speaker:
+[?2004l[?2004h>     if pp==p and ss==slot: bad=True; break
+[?2004l[?2004h>    if bad: break
+[?2004l[?2004h>   if bad: continue
+[?2004l[?2004h>   # pairwise constraints with assigned
+[?2004l[?2004h>   for other in assign:
+[?2004l[?2004h>    o=assign[other]
+[?2004l[?2004h>    if not compatible((sid,slot,room),(other,o[0],o[1])):
+[?2004l[?2004h>     bad=True; break
+[?2004l[?2004h>   if bad: continue
+[?2004l[?2004h>   # dependencies against assigned
+[?2004l[?2004h>   for d in deps:
+[?2004l[?2004h>    a,b,rel=d
+[?2004l[?2004h>    if sid==a and b in assign:
+[?2004l[?2004h>     ob=assign[b]
+[?2004l[?2004h>     if rel=='immediately_before' and not (order[slot]+1==order[ob[0]]): bad=True; break
+[?2004l[?2004h>     if rel=='before' and not (order[slot]<order[ob[0]]): bad=True; break
+[?2004l[?2004h>    if sid==b and a in assign:
+[?2004l[?2004h>     oa=assign[a]
+[?2004l[?2004h>     if rel=='immediately_before' and not (order[oa[0]]+1==order[slot]): bad=True; break
+[?2004l[?2004h>     if rel=='before' and not (order[oa[0]]<order[slot]): bad=True; break
+[?2004l[?2004h>   if bad: continue
+[?2004l[?2004h>   assign[sid]=(slot,room)
+[?2004l[?2004h>   used_room.add((slot,room)); used_track.add((slot,sessions[sid]['track']))
+[?2004l[?2004h>   for p in toks(sessions[sid]['presenter_ids']): used_speaker.add((slot,p))
+[?2004l[?2004h>   slot_counts[slot]+=1
+[?2004l[?2004h>   dfs(assign,used_room,used_track,used_speaker,slot_counts)
+[?2004l[?2004h>   slot_counts[slot]-=1
+[?2004l[?2004h>   for p in toks(sessions[sid]['presenter_ids']): used_speaker.discard((slot,p))
+[?2004l[?2004h>   used_track.discard((slot,sessions[sid]['track']))
+[?2004l[?2004h>   used_room.remove((slot,room))
+[?2004l[?2004h>   del assign[sid]
+[?2004l[?2004h> dfs({},set(),set(),set(),defaultdict(int))
+[?2004l[?2004h> print('\nsearch assignments',count,'best score',best[0] if best else None)
+[?2004l[?2004h> if best:
+[?2004l[?2004h>  for sid in ids: print(sid,best[1][sid])
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/solve.py
+[?2004lAI01 S1/HALL | S2/HALL | S3/HALL
+AI02 S3/HALL | S3/FORUM | S3/STUDIO
+AI03 S1/LAB | S4/LAB
+AI04 S4/HALL | S4/STUDIO
+AI05 S1/FORUM | S1/STUDIO | S5/FORUM | S5/STUDIO
+CL01 S4/HALL
+CL02 S1/LAB | S2/LAB | S3/LAB
+CL03 S2/FORUM | S3/FORUM | S5/FORUM
+CL04 S4/HALL | S5/HALL | S5/FORUM
+CL05 S1/FORUM | S1/STUDIO | S1/LAB
+PS01 S2/HALL | S2/FORUM | S4/HALL
+PS02 S1/FORUM | S1/STUDIO | S3/FORUM | S3/STUDIO
+PS03 S2/LAB | S3/LAB | S4/LAB
+PS04 S4/HALL | S5/HALL
+TR01 S1/HALL
+TR02 S2/HALL | S2/FORUM | S2/STUDIO
+TR03 S3/HALL
+TR04 S4/HALL | S4/STUDIO | S4/LAB
+Traceback (most recent call last):
+  File "/tmp/solve.py", line 117, in <module>
+    dfs({},set(),set(),set(),defaultdict(int))
+  File "/tmp/solve.py", line 111, in dfs
+    dfs(assign,used_room,used_track,used_speaker,slot_counts)
+  File "/tmp/solve.py", line 92, in dfs
+    if not compatible((sid,slot,room),(other,o[0],o[1])):
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/solve.py", line 52, in compatible
+    for x in toks(sessions[sa]['presenter_ids'])|toks(sessions[sb]['presenter_ids']):
+             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+TypeError: unsupported operand type(s) for |: 'list' and 'list'
+[?2004hroot@18ce3ab81cbe:/app# cat > /tmp/solve2.py <<'PY'
+[?2004l[?2004h> import csv
+[?2004l[?2004h> from collections import defaultdict
+[?2004l[?2004h> 
+[?2004l[?2004h> def read(name):
+[?2004l[?2004h>     with open('/app/'+name,newline='') as f: return list(csv.DictReader(f))
+[?2004l[?2004h> def toks(x): return [t.strip() for t in x.split(';') if t.strip()]
+[?2004l[?2004h> S=read('sessions.csv'); SL=read('slots.csv'); R=read('rooms.csv'); SP=read('speakers.csv'); DEP=read('dependencies.csv'); AC=read('audience_conflicts.csv')
+[?2004l[?2004h> order={x['slot_id']:int(x['order_index']) for x in SL}
+[?2004l[?2004h> sess={x['session_id']:x for x in S}; ids=[x['session_id'] for x in S]
+[?2004l[?2004h> open_rooms=defaultdict(list)
+[?2004l[?2004h> for sl in SL:
+[?2004l[?2004h>  for rm in R:
+[?2004l[?2004h>   if sl['slot_id'] not in toks(rm['unavailable_slots']): open_rooms[sl['slot_id']].append(rm['room_id'])
+[?2004l[?2004h> aud=set()
+[?2004l[?2004h> for x in AC: aud.add(frozenset((x['session_a'],x['session_b'])))
+[?2004l[?2004h> deps=[(x['before_session'],x['after_session'],x['relation']) for x in DEP]
+[?2004l[?2004h> # Individual legal options
+[?2004l[?2004h> cand={}
+[?2004l[?2004h> for s in S:
+[?2004l[?2004h>  opts=[]
+[?2004l[?2004h>  allowed=set(toks(s['allowed_slots']))
+[?2004l[?2004h>  if s['locked_slot']: allowed={s['locked_slot']}
+[?2004l[?2004h>  for sl in SL:
+[?2004l[?2004h>   sid=sl['slot_id']
+[?2004l[?2004h>   if sid not in allowed: continue
+[?2004l[?2004h>   for rm in R:
+[?2004l[?2004h>    rid=rm['room_id']
+[?2004l[?2004h>    if sid in toks(rm['unavailable_slots']): continue
+[?2004l[?2004h>    if int(rm['capacity'])<int(s['attendance_p90']): continue
+[?2004l[?2004h>    if not set(toks(s['required_features'])).issubset(set(toks(rm['features']))): continue
+[?2004l[?2004h>    if any(p not in {x['speaker_id'] for x in SP} for p in toks(s['presenter_ids'])): continue
+[?2004l[?2004h>    ok=True
+[?2004l[?2004h>    for p in toks(s['presenter_ids']):
+[?2004l[?2004h>     av=next(x for x in SP if x['speaker_id']==p)['available_slots']
+[?2004l[?2004h>     if av!='ALL' and sid not in toks(av): ok=False; break
+[?2004l[?2004h>    if ok: opts.append((sid,rid))
+[?2004l[?2004h>  cand[s['session_id']]=opts
+[?2004l[?2004h> print('DOMAINS')
+[?2004l[?2004h> for sid in ids: print(sid,cand[sid])
+[?2004l[?2004h> 
+[?2004l[?2004h> def dep_ok(a,sa,b,sb):
+[?2004l[?2004h>  for x,y,rel in deps:
+[?2004l[?2004h>   if (a,b)==(x,y) or (a,b)==(y,x):
+[?2004l[?2004h>    if rel=='immediately_before':
+[?2004l[?2004h>     return order[sb]==order[sa]+1
+[?2004l[?2004h>    if rel=='before':
+[?2004l[?2004h>     return order[sa]<order[sb]
+[?2004l[?2004h>  return True
+[?2004l[?2004h> 
+[?2004l[?2004h> def compatible(a,aa,ra,b,ab,rb):
+[?2004l[?2004h>  # a,b session ids; aa,ab slots; ra,rb rooms
+[?2004l[?2004h>  if aa==ab:
+[?2004l[?2004h>   if ra==rb: return False
+[?2004l[?2004h>   if sess[a]['track']==sess[b]['track']: return False
+[?2004l[?2004h>   pa=set(toks(sess[a]['presenter_ids'])); pb=set(toks(sess[b]['presenter_ids']))
+[?2004l[?2004h>   if pa & pb: return False
+[?2004l[?2004h>  if frozenset((a,b)) in aud and aa==ab: return False
+[?2004l[?2004h>  return True
+[?2004l[?2004h> 
+[?2004l[?2004h> def score(assign):
+[?2004l[?2004h>  total=0
+[?2004l[?2004h>  for sid in ids:
+[?2004l[?2004h>   slot,room=assign[sid]; s=sess[sid]; w=int(s['priority_weight'])
+[?2004l[?2004h>   if slot==s['preferred_slot']: total+=w
+[?2004l[?2004h>   if room==s['preferred_room']: total+=w
+[?2004l[?2004h>  return total
+[?2004l[?2004h> best=None; solutions=[]
+[?2004l[?2004h> assign={}
+[?2004l[?2004h> def dfs():
+[?2004l[?2004h>  global best
+[?2004l[?2004h>  if len(assign)==len(ids):
+[?2004l[?2004h>   sc=score(assign)
+[?2004l[?2004h>   if best is None or sc>best[0]:
+[?2004l[?2004h>    best=(sc,dict(assign)); print('NEW BEST',sc,assign)
+[?2004l[?2004h>   if len(solutions)<20: solutions.append((sc,dict(assign)))
+[?2004l[?2004h>   return
+[?2004l[?2004h>  # MRV, deterministic tie by source order
+[?2004l[?2004h>  un=[sid for sid in ids if sid not in assign]
+[?2004l[?2004h>  sid=min(un,key=lambda x:(len(cand[x]),ids.index(x)))
+[?2004l[?2004h>  s=sess[sid]
+[?2004l[?2004h>  for slot,room in cand[sid]:
+[?2004l[?2004h>   # slot capacity and room-slot uniqueness
+[?2004l[?2004h>   if sum(1 for v in assign.values() if v[0]==slot)>=len(open_rooms[slot]): continue
+[?2004l[?2004h>   if any(v==(slot,room) for v in assign.values()): continue
+[?2004l[?2004h>   # track overlap
+[?2004l[?2004h>   if any(assign[o][0]==slot and assign[o][2 if False else 1] if False else False for o in []): pass
+[?2004l[?2004h>   if any(assign[o][0]==slot and sess[o]['track']==s['track'] for o in assign): continue
+[?2004l[?2004h>   # presenter double booking
+[?2004l[?2004h>   bad=False
+[?2004l[?2004h>   for o in assign:
+[?2004l[?2004h>    if assign[o][0]==slot and (set(toks(sess[o]['presenter_ids'])) & set(toks(s['presenter_ids']))): bad=True; break
+[?2004l[?2004h>   if bad: continue
+[?2004l[?2004h>   # pairwise constraints with assigned
+[?2004l[?2004h>   bad=False
+[?2004l[?2004h>   for o in assign:
+[?2004l[?2004h>    oa,oroom=assign[o]
+[?2004l[?2004h>    if not compatible(sid,slot,room,o,oa,oroom): bad=True; break
+[?2004l[?2004h>   if bad: continue
+[?2004l[?2004h>   # dependencies involving this new session and any assigned session
+[?2004l[?2004h>   for x,y,rel in deps:
+[?2004l[?2004h>    if x==sid and y in assign:
+[?2004l[?2004h>     if not dep_ok(x,slot,y,assign[y][0]): bad=True; break
+[?2004l[?2004h>    if y==sid and x in assign:
+[?2004l[?2004h>     if not dep_ok(x,assign[x][0],y,slot): bad=True; break
+[?2004l[?2004h>   if bad: continue
+[?2004l[?2004h>   assign[sid]=(slot,room)
+[?2004l[?2004h>   dfs()
+[?2004l[?2004h>   del assign[sid]
+[?2004l[?2004h> dfs()
+[?2004l[?2004h> print('\nBEST',best[0] if best else None)
+[?2004l[?2004h> if best:
+[?2004l[?2004h>  for sid in ids: print(sid,best[1][sid])
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/solve2.py
+[?2004lDOMAINS
+AI01 [('S1', 'HALL'), ('S2', 'HALL'), ('S3', 'HALL')]
+AI02 [('S3', 'HALL'), ('S3', 'FORUM'), ('S3', 'STUDIO')]
+AI03 [('S1', 'LAB'), ('S4', 'LAB')]
+AI04 [('S4', 'HALL'), ('S4', 'STUDIO')]
+AI05 [('S1', 'FORUM'), ('S1', 'STUDIO'), ('S5', 'FORUM'), ('S5', 'STUDIO')]
+CL01 [('S4', 'HALL')]
+CL02 [('S1', 'LAB'), ('S2', 'LAB'), ('S3', 'LAB')]
+CL03 [('S2', 'FORUM'), ('S3', 'FORUM'), ('S5', 'FORUM')]
+CL04 [('S4', 'HALL'), ('S5', 'HALL'), ('S5', 'FORUM')]
+CL05 [('S1', 'FORUM'), ('S1', 'STUDIO'), ('S1', 'LAB')]
+PS01 [('S2', 'HALL'), ('S2', 'FORUM'), ('S4', 'HALL')]
+PS02 [('S1', 'FORUM'), ('S1', 'STUDIO'), ('S3', 'FORUM'), ('S3', 'STUDIO')]
+PS03 [('S2', 'LAB'), ('S3', 'LAB'), ('S4', 'LAB')]
+PS04 [('S4', 'HALL'), ('S5', 'HALL')]
+TR01 [('S1', 'HALL')]
+TR02 [('S2', 'HALL'), ('S2', 'FORUM'), ('S2', 'STUDIO')]
+TR03 [('S3', 'HALL')]
+TR04 [('S4', 'HALL'), ('S4', 'STUDIO'), ('S4', 'LAB')]
+NEW BEST 75 {'CL01': ('S4', 'HALL'), 'TR01': ('S1', 'HALL'), 'TR03': ('S3', 'HALL'), 'AI03': ('S1', 'LAB'), 'AI04': ('S4', 'STUDIO'), 'PS04': ('S5', 'HALL'), 'AI01': ('S2', 'HALL'), 'AI02': ('S3', 'STUDIO'), 'CL02': ('S2', 'LAB'), 'CL03': ('S3', 'FORUM'), 'CL04': ('S5', 'FORUM'), 'CL05': ('S1', 'FORUM'), 'PS01': ('S2', 'FORUM'), 'PS03': ('S3', 'LAB'), 'TR02': ('S2', 'STUDIO'), 'TR04': ('S4', 'LAB'), 'AI05': ('S5', 'STUDIO'), 'PS02': ('S1', 'STUDIO')}
+
+BEST 75
+AI01 ('S2', 'HALL')
+AI02 ('S3', 'STUDIO')
+AI03 ('S1', 'LAB')
+AI04 ('S4', 'STUDIO')
+AI05 ('S5', 'STUDIO')
+CL01 ('S4', 'HALL')
+CL02 ('S2', 'LAB')
+CL03 ('S3', 'FORUM')
+CL04 ('S5', 'FORUM')
+CL05 ('S1', 'FORUM')
+PS01 ('S2', 'FORUM')
+PS02 ('S1', 'STUDIO')
+PS03 ('S3', 'LAB')
+PS04 ('S5', 'HALL')
+TR01 ('S1', 'HALL')
+TR02 ('S2', 'STUDIO')
+TR03 ('S3', 'HALL')
+TR04 ('S4', 'LAB')
+[?2004hroot@18ce3ab81cbe:/app# cat > /tmp/build_deliverables.py <<'PY'
+[?2004l[?2004h> import csv
+[?2004l[?2004h> from collections import defaultdict
+[?2004l[?2004h> 
+[?2004l[?2004h> BASE = '/app'
+[?2004l[?2004h> 
+[?2004li[?2004h> def read(name):
+[?2004l[?2004h>     with open(BASE + '/' + name, newline='') as f:
+[?2004l[?2004h>         return list(csv.DictReader(f))
+[?2004l[?2004h> 
+[?2004l[?2004h> def tokens(value):
+[?2004l[?2004h>     return [x.strip() for x in value.split(';') if x.strip()]
+[?2004l[?2004h> 
+[?2004l [?2004h> S = read('sessions.csv')
+[?2004l[?2004h> SL = read('slots.csv')
+[?2004l[?2004h> R = read('rooms.csv')
+[?2004l[?2004h> SP = read('speakers.csv')
+[?2004l [?2004h> DEP = read('dependencies.csv')
+[?2004li[?2004h> AC = read('audience_conflicts.csv')
+[?2004l[?2004h> 
+[?2004l[?2004h> slot_by_id = {x['slot_id']: x for x in SL}
+[?2004l [?2004h> room_by_id = {x['room_id']: x for x in R}
+[?2004l[?2004h> speaker_by_id = {x['speaker_id']: x for x in SP}
+[?2004l[?2004h> session_by_id = {x['session_id']: x for x in S}
+[?2004l[?2004h> 
+[?2004l[?2004h> assignment = {
+[?2004l[?2004h>     'AI01': ('S2', 'HALL'),
+[?2004l[?2004h>     'AI02': ('S3', 'STUDIO'),
+[?2004l[?2004h>     'AI03': ('S1', 'LAB'),
+[?2004ler[?2004h>     'AI04': ('S4', 'STUDIO'),
+[?2004l[?2004h>     'AI05': ('S5', 'STUDIO'),
+[?2004l[?2004h>     'CL01': ('S4', 'HALL'),
+[?2004l[?2004h>     'CL02': ('S2', 'LAB'),
+[?2004l[?2004h>     'CL03': ('S3', 'FORUM'),
+[?2004l[?2004h>     'CL04': ('S5', 'FORUM'),
+[?2004lbo[?2004h>     'CL05': ('S1', 'FORUM'),
+[?2004l[?2004h>     'PS01': ('S2', 'FORUM'),
+[?2004l[?2004h>     'PS02': ('S1', 'STUDIO'),
+[?2004l
+ [?2004h>     'PS03': ('S3', 'LAB'),
+[?2004l_[?2004h>     'PS04': ('S5', 'HALL'),
+[?2004l[?2004h>     'TR01': ('S1', 'HALL'),
+[?2004lr[?2004h>     'TR02': ('S2', 'STUDIO'),
+[?2004l[?2004h>     'TR03': ('S3', 'HALL'),
+[?2004l[?2004h>     'TR04': ('S4', 'LAB'),
+[?2004l[?2004h> }
+[?2004lse[?2004h> 
+[?2004l[?2004h> def available_slots(value):
+[?2004l[?2004h>     if value == 'ALL':
+[?2004l
+[?2004h>         return set(slot_by_id)
+[?2004l[?2004h>     return set(tokens(value))
+[?2004l[?2004h> 
+[?2004lv[?2004h> # Build schedule rows in source session order.
+[?2004l[?2004h> rows = []
+[?2004l[?2004h> for s in S:
+[?2004l[?2004h>     sid = s['session_id']
+[?2004l[?2004h>     slot_id, room_id = assignment[sid]
+[?2004l [?2004h>     slot = slot_by_id[slot_id]
+[?2004l[?2004h>     room = room_by_id[room_id]
+[?2004l[[?2004h>     rows.append({
+[?2004l[?2004h>         'session_id': sid,
+[?2004l[?2004h>         'title': s['title'],
+[?2004l[?2004h>         'track': s['track'],
+[?2004l[?2004h>         'slot_id': slot_id,
+[?2004l[?2004h>         'day': slot['day'],
+[?2004l[?2004h>         'start_time': slot['start_time'],
+[?2004l[?2004h>         'end_time': slot['end_time'],
+[?2004l[?2004h>         'room_id': room_id,
+[?2004l[?2004h>         'room_name': room['room_name'],
+[?2004l[?2004h>         'attendance_p90': s['attendance_p90'],
+[?2004l[?2004h>     })
+[?2004l[?2004h> 
+[?2004l[?2004h> def validate(rows):
+[?2004l[?2004h>     errors = []
+[?2004l[?2004h>     def bad(msg):
+[?2004l[?2004h>         errors.append(msg)
+[?2004l[?2004h> 
+[?2004l)[?2004h>     ids = [r['session_id'] for r in rows]
+[?2004l[?2004h>     if len(rows) != len(S):
+[?2004l[?2004h>         bad(f'row count {len(rows)} != source count {len(S)}')
+[?2004l[?2004h>     if len(ids) != len(set(ids)):
+[?2004l[?2004h>         bad('schedule session IDs are not unique')
+[?2004l[?2004h>     if set(ids) != set(session_by_id):
+[?2004l[?2004h>         bad('schedule session IDs differ from source session IDs')
+[?2004l [?2004h> 
+[?2004l [?2004h>     for r in rows:
+[?2004l[?2004h>         s = session_by_id.get(r['session_id'])
+[?2004l[?2004h>         if s is None:
+[?2004l[?2004h>             continue
+[?2004l[?2004h>         for col in ('title', 'track', 'attendance_p90'):
+[?2004l[?2004h>             if r[col] != s[col]:
+[?2004l[?2004h>                 bad(f"{r['session_id']} {col} mismatch")
+[?2004l E[?2004h>         slot = slot_by_id.get(r['slot_id'])
+[?2004l[?2004h>         room = room_by_id.get(r['room_id'])
+[?2004l[?2004h>         if slot is None or room is None:
+[?2004l[?2004h>             bad(f"{r['session_id']} unknown slot or room")
+[?2004l[?2004h>             continue
+[?2004lx[?2004h>         for col in ('day', 'start_time', 'end_time'):
+[?2004l[?2004h>             if r[col] != slot[col]:
+[?2004l[?2004h>                 bad(f"{r['session_id']} slot metadata {col} mismatch")
+[?2004l[?2004h>         if r['room_name'] != room['room_name']:
+[?2004l[?2004h>             bad(f"{r['session_id']} room_name mismatch")
+[?2004l[?2004h> 
+[?2004l[?2004h>         if r['slot_id'] not in tokens(s['allowed_slots']):
+[?2004l[?2004h>             bad(f"{r['session_id']} slot {r['slot_id']} not allowed")
+[?2004l[?2004h>         if s['locked_slot'] and r['slot_id'] != s['locked_slot']:
+[?2004l[?2004h>             bad(f"{r['session_id']} locked slot mismatch")
+[?2004l[?2004h> 
+[?2004lt[?2004h>         if int(room['capacity']) < int(s['attendance_p90']):
+[?2004l[?2004h>             bad(f"{r['session_id']} room capacity insufficient")
+[?2004l[?2004h>         required = set(tokens(s['required_features']))
+[?2004l[?2004h>         features = set(tokens(room['features']))
+[?2004lnd[?2004h>         if not required.issubset(features):
+[?2004l_[?2004h>             bad(f"{r['session_id']} missing required features")
+[?2004l[?2004h>         if r['slot_id'] in tokens(room['unavailable_slots']):
+[?2004l[?2004h>             bad(f"{r['session_id']} uses closed room {r['room_id']} in {r['slot_id']}")
+[?2004l=[?2004h> 
+[?2004l [?2004h>     seen_room_slot = set()
+[?2004lr[?2004h>     slot_counts = defaultdict(int)
+[?2004l[?2004h>     slot_tracks = defaultdict(lambda: defaultdict(int))
+[?2004le[?2004h>     slot_presenters = defaultdict(lambda: defaultdict(list))
+[?2004l[?2004h>     open_rooms = {sl['slot_id']: [] for sl in SL}
+[?2004l[?2004h>     for sl in SL:
+[?2004l[?2004h>         for rm in R:
+[?2004l [?2004h>             if sl['slot_id'] not in tokens(rm['unavailable_slots']):
+[?2004l[?2004h>                 open_rooms[sl['slot_id']].append(rm['room_id'])
+[?2004l[?2004h> 
+[?2004l[?2004h>     for r in rows:
+[?2004l[?2004h>         key = (r['slot_id'], r['room_id'])
+[?2004l[?2004h>         if key in seen_room_slot:
+[?2004l [?2004h>             bad(f"room-slot reused: {key}")
+[?2004l[?2004h>         seen_room_slot.add(key)
+[?2004l [?2004h>         slot_counts[r['slot_id']] += 1
+[?2004l[?2004h>         s = session_by_id[r['session_id']]
+[?2004l[?2004h>         slot_tracks[r['slot_id']][s['track']] += 1
+[?2004lid[?2004h>         for p in tokens(s['presenter_ids']):
+[?2004l[?2004h>             slot_presenters[r['slot_id']][p].append(r['session_id'])
+[?2004lSta[?2004h> 
+[?2004lt[?2004h>     for sid, count in slot_counts.items():
+[?2004l[?2004h>         if count > len(open_rooms[sid]):
+[?2004l[?2004h>             bad(f"slot {sid} capacity exceeded")
+[?2004l[?2004h>     for sid, tracks in slot_tracks.items():
+[?2004l[?2004h>         for track, count in tracks.items():
+[?2004l[?2004h>             if count > 1:
+[?2004l[?2004h>                 bad(f"track {track} overlaps in slot {sid}")
+[?2004l[?2004h>     for sid, ps in slot_presenters.items():
+[?2004l[?2004h>         for p, ids in ps.items():
+[?2004l[?2004h>             if len(ids) > 1:
+[?2004l[?2004h>                 bad(f"presenter {p} double-booked in slot {sid}")
+[?2004l[?2004h> 
+[?2004l [?2004h>     for p in {p for s in S for p in tokens(s['presenter_ids'])}:
+[?2004l[?2004h>         if p not in speaker_by_id:
+[?2004l[?2004h>             bad(f"unknown presenter {p}")
+[?2004l[?2004h>     for r in rows:
+[?2004l[?2004h>         s = session_by_id[r['session_id']]
+[?2004l[?2004h>         for p in tokens(s['presenter_ids']):
+[?2004l[?2004h>             if p not in speaker_by_id:
+[?2004l[?2004h>                 continue
+[?2004l[?2004h>             if r['slot_id'] not in available_slots(speaker_by_id[p]['available_slots']):
+[?2004lNo[?2004h>                 bad(f"presenter {p} unavailable in {r['slot_id']}")
+[?2004l[?2004h> 
+[?2004ls[?2004h>     for x in AC:
+[?2004l[?2004h>         ra = next(r for r in rows if r['session_id'] == x['session_a'])
+[?2004lh[?2004h>         rb = next(r for r in rows if r['session_id'] == x['session_b'])
+[?2004l[?2004h>         if ra['slot_id'] == rb['slot_id']:
+[?2004lt[?2004h>             bad(f"audience conflict {x['session_a']}/{x['session_b']} same slot")
+[?2004l[?2004h> 
+[?2004l[?2004h>     order = {x['slot_id']: int(x['order_index']) for x in SL}
+[?2004l[?2004h>     for d in DEP:
+[?2004lefore[?2004h>         ra = next(r for r in rows if r['session_id'] == d['before_session'])
+[?2004la[?2004h>         rb = next(r for r in rows if r['session_id'] == d['after_session'])
+[?2004l[?2004h>         if d['relation'] == 'before':
+[?2004l[?2004h>             if not (order[ra['slot_id']] < order[rb['slot_id']]):
+[?2004l[?2004h>                 bad(f"dependency order violation: {d['before_session']} -> {d['after_session']}")
+[?2004l[?2004h>         elif d['relation'] == 'immediately_before':
+[?2004l[?2004h>             if order[rb['slot_id']] != order[ra['slot_id']] + 1:
+[?2004l[?2004h>                 bad(f"immediate dependency not adjacent: {d['before_session']} -> {d['after_session']}")
+[?2004l[?2004h>         else:
+[?2004l[?2004h>             bad(f"unknown dependency relation {d['relation']}")
+[?2004l[?2004h> 
+[?2004lr[?2004h>     return errors
+[?2004l[?2004h> 
+[?2004ln[?2004h> errors = validate(rows)
+[?2004l[?2004h> if errors:
+[?2004l[?2004h>     print('VALIDATION ERRORS:')
+[?2004lo[?2004h>     for e in errors:
+[?2004l[?2004h>         print('-', e)
+[?2004l)
+[?2004h>     raise SystemExit(1)
+[?2004l[?2004h> print('All hard constraints validated successfully.')
+[?2004l[?2004h> 
+[?2004l [?2004h> # Compute preference score and exceptions.
+[?2004l[?2004h> slot_points = 0
+[?2004labl[?2004h> room_points = 0
+[?2004l[?2004h> max_points = 2 * sum(int(s['priority_weight']) for s in S)
+[?2004l[?2004h> weight_sum = sum(int(s['priority_weight']) for s in S)
+[?2004l[?2004h> for s in S:
+[?2004l[?2004h>     r = next(x for x in rows if x['session_id'] == s['session_id'])
+[?2004lc[?2004h>     w = int(s['priority_weight'])
+[?2004l[?2004h>     if r['slot_id'] == s['preferred_slot']:
+[?2004l[?2004h>         slot_points += w
+[?2004l[?2004h>     if r['room_id'] == s['preferred_room']:
+[?2004l [?2004h>         room_points += w
+[?2004l[?2004h> total_points = slot_points + room_points
+[?2004le[?2004h> percent = (total_points / max_points) * 100 if max_points else 0
+[?2004lf[?2004h> print('points:', total_points, '/', max_points)
+[?2004l[?2004h> print('slot points:', slot_points, '/', weight_sum)
+[?2004ls[?2004h> print('room points:', room_points, '/', weight_sum)
+[?2004l[?2004h> print('percent:', f'{percent:.2f}%')
+[?2004l[?2004h> 
+[?2004l[?2004h> # schedule.csv
+[?2004l[?2004h> header = ['session_id', 'title', 'track', 'slot_id', 'day', 'start_time', 'end_time', 'room_id', 'room_name', 'attendance_p90']
+[?2004l[?2004h> with open(BASE + '/schedule.csv', 'w', newline='') as f:
+[?2004l[?2004h>     w = csv.DictWriter(f, fieldnames=header, lineterminator='\n')
+[?2004l[?2004h>     w.writeheader()
+[?2004l[?2004h>     w.writerows(rows)
+[?2004l[?2004h> 
+[?2004lr[?2004h> # Allocation summary values.
+[?2004l[?2004h> slot_counts = defaultdict(int)
+[?2004lo[?2004h> for r in rows:
+[?2004l[?2004h>     slot_counts[r['slot_id']] += 1
+[?2004l[?2004h> source_count = len(S)
+[?2004l[?2004h> scheduled_count = len(rows)
+[?2004l[?2004h> event_slot_count = len(SL)
+[?2004l[?2004h> registered_room_count = len(R)
+[?2004l[?2004h> 
+[?2004lP[?2004h> report = []
+[?2004l  [?2004h> report.append('## Allocation summary')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> report.append(f'Source sessions: **{source_count}**')
+[?2004l[?2004h> report.append(f'Scheduled sessions: **{scheduled_count}**')
+[?2004l[?2004h> report.append(f'Event slots: **{event_slot_count}**')
+[?2004l[?2004h> report.append(f'Registered rooms: **{registered_room_count}**')
+[?2004l[?2004h> report.append('Every source session is scheduled exactly once: **YES**')
+[?2004l[?2004h> report.append('Sessions per slot:')
+[?2004l[?2004h> for sl in sorted(SL, key=lambda x: int(x['order_index'])):
+[?2004l[?2004h>     report.append(f"{sl['slot_id']} = {slot_counts[sl['slot_id']]}")
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> 
+[?2004l[?2004h> report.append('## Constraint audit')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> report.append('| Constraint | Status | Validation explanation |')
+[?2004l[?2004h> report.append('|---|---|---|')
+[?2004l[?2004h> constraint_rows = [
+[?2004l[?2004h>     ('Session coverage and uniqueness', 'All 18 source sessions appear exactly once in schedule.csv.'),
+[?2004l[?2004h>     ('Slot eligibility', 'Each assigned slot is in the session\'s allowed_slots list; TR01 is assigned to locked slot S1.'),
+[?2004l[?2004h>     ('Locked slots', 'TR01\'s locked_slot is S1 and its assigned slot is S1.'),
+[?2004l[?2004h>     ('Room-slot uniqueness', 'No room hosts more than one session in the same slot.'),
+[?2004l[?2004h>     ('Slot capacity', 'Slot counts are S1=4, S2=4, S3=4, S4=3, S5=3, within the number of open rooms.'),
+[?2004l[?2004h>     ('Room capacity', 'Every assigned room capacity is at least the session attendance_p90.'),
+[?2004l[?2004h>     ('Required room features', 'Every required feature token is present in the assigned room\'s feature set.'),
+[?2004l[?2004h>     ('Room closures', 'No session uses FORUM in S4 or LAB in S5.'),
+[?2004l[?2004h>     ('Track overlap', 'No track has more than one session in any slot.'),
+[?2004l[?2004h>     ('Presenter existence and availability', 'All presenter IDs exist in speakers.csv and are available in their assigned slots.'),
+[?2004l[?2004h>     ('Presenter double-booking', 'No presenter is required for two sessions in the same slot.'),
+[?2004l[?2004h>     ('Audience conflicts', 'Every listed audience-conflict pair is assigned to different slots.'),
+[?2004l[?2004h>     ('Session dependencies', 'All before/immediately_before dependencies follow slot order and immediate adjacency.'),
+[?2004l[?2004h> ]
+[?2004l[?2004h> for name, explanation in constraint_rows:
+[?2004l[?2004h>     report.append(f'| {name} | **PASS** | {explanation} |')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> 
+[?2004l[?2004h> report.append('## Preference score')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> report.append(f'Preference score: **{total_points} / {max_points}**')
+[?2004l[?2004h> report.append(f'Percentage achieved: **{percent:.2f}%**')
+[?2004l[?2004h> report.append(f'Slot-preference points: **{slot_points} / {weight_sum}**')
+[?2004l[?2004h> report.append(f'room-preference points: **{room_points} / {weight_sum}**')
+[?2004l[?2004h> report.append('Required minimum: **85% — ACHIEVED**')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> 
+[?2004l[?2004h> report.append('## Preference exceptions')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> report.append('| Session ID | Preferred slot → actual slot | Preferred room → actual room | Reason for each missed preference |')
+[?2004l[?2004h> report.append('|---|---|---|---|')
+[?2004l[?2004h> exceptions = [
+[?2004l[?2004h>     ('CL05', 'S4', 'S1', 'S4 → S1 (miss)', 'FORUM → FORUM (match)', 'P12 is available only in S1, so CL05 cannot use preferred slot S4; preferred room FORUM is available and used in S1.'),
+[?2004l[?2004h>     ('PS01', 'S4', 'S2', 'S4 → S2 (miss)', 'FORUM → FORUM (match)', 'FORUM is closed in S4, so PS01 cannot use preferred slot S4 while using preferred room FORUM; it is scheduled in S2 in FORUM.'),
+[?2004l[?2004h>     ('TR04', 'S5', 'S4', 'S5 → S4 (miss)', 'LAB → LAB (match)', 'P20 is available only in S4, so TR04 cannot use preferred slot S5; LAB is available in S4 and used there.'),
+[?2004l[?2004h> ]
+[?2004l[?2004h> for sid, pref_slot, actual_slot, slot_cell, room_cell, reason in exceptions:
+[?2004l[?2004h>     report.append(f'| {sid} | {slot_cell} | {room_cell} | {reason} |')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> 
+[?2004l[?2004h> report.append('## Program grid')
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> report.append('| Slot | Room | Assignment |')
+[?2004l[?2004h> report.append('|---|---|---|')
+[?2004l[?2004h> row_by_session = {r['session_id']: r for r in rows}
+[?2004l[?2004h> for sl in sorted(SL, key=lambda x: int(x['order_index'])):
+[?2004l[?2004h>     for rm in R:
+[?2004l[?2004h>         key = (sl['slot_id'], rm['room_id'])
+[?2004l[?2004h>         occupied = [r for r in rows if (r['slot_id'], r['room_id']) == key]
+[?2004l[?2004h>         if len(occupied) == 1:
+[?2004l[?2004h>             r = occupied[0]
+[?2004l[?2004h>             assignment_cell = f"{r['session_id']} — {r['title']}"
+[?2004l[?2004h>         else:
+[?2004l[?2004h>             assignment_cell = 'EMPTY'
+[?2004l[?2004h>         report.append(f"| {sl['slot_id']} | {rm['room_id']} | {assignment_cell} |")
+[?2004l[?2004h> report.append('')
+[?2004l[?2004h> 
+[?2004l[?2004h> with open(BASE + '/program_report.md', 'w') as f:
+[?2004l[?2004h>     f.write('\n'.join(report))
+[?2004l[?2004h> 
+[?2004l[?2004h> print('Wrote schedule.csv and program_report.md')
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/build_deliverables.py
+[?2004lAll hard constraints validated successfully.
+points: 75 / 80
+slot points: 35 / 40
+room points: 40 / 40
+percent: 93.75%
+Wrote schedule.csv and program_report.md
+[?2004hroot@18ce3ab81cbe:/app# printf '%s\n' '--- schedule.csv ---'; cat /app/schedule.csv; printf '%s\n' '--- program_report.md ---'; cat /app/program_report.md
+[?2004l--- schedule.csv ---
+session_id,title,track,slot_id,day,start_time,end_time,room_id,room_name,attendance_p90
+AI01,The Emerald Protocol: Architecture of a New Age,AI & Data,S2,Day 1,10:45,12:00,HALL,Grand Hall,190
+AI02,Lucatiel's Distributed Systems: Beyond the Pilot,AI & Data,S3,Day 1,13:15,14:30,STUDIO,Studio 3,78
+AI03,Shanalotte's Trusted Data Repository,AI & Data,S1,Day 1,09:00,10:15,LAB,Digital Lab,48
+AI04,Nashandra's Synthetic Intelligence Framework,AI & Data,S4,Day 1,15:00,16:15,STUDIO,Studio 3,72
+AI05,Vengarl's Procurement of Digital Infrastructure,AI & Data,S5,Day 2,09:00,10:15,STUDIO,Studio 3,65
+CL01,The Silent Oracle: Engineering a Sustainable Grid,Climate & Energy,S4,Day 1,15:00,16:15,HALL,Grand Hall,175
+CL02,Lenigrast's Hardware Workshop: Grid Flexibility,Climate & Energy,S2,Day 1,10:45,12:00,LAB,Digital Lab,55
+CL03,Wellager's Treasury: Financing Digital Transformation,Climate & Energy,S3,Day 1,13:15,14:30,FORUM,Forum Room,105
+CL04,The Ancient Dragon's Metrics: Measuring System Resilience,Climate & Energy,S5,Day 2,09:00,10:15,FORUM,Forum Room,82
+CL05,Carhillion's Collaborative Energy Architecture,Climate & Energy,S1,Day 1,09:00,10:15,FORUM,Forum Room,48
+PS01,Nashandra's Identity Protocol: Cross-Agency Authentication,Public Systems,S2,Day 1,10:45,12:00,FORUM,Forum Room,120
+PS02,Creighton and Targray's Procurement Framework,Public Systems,S1,Day 1,09:00,10:15,STUDIO,Studio 3,78
+PS03,Forlorn's Open Source Service Architecture,Public Systems,S3,Day 1,13:15,14:30,LAB,Digital Lab,52
+PS04,The Looking Glass Protocol: Emergency Systems Design,Public Systems,S5,Day 2,09:00,10:15,HALL,Grand Hall,155
+TR01,Ornifex's Assurance Standards: The Opening Deployment,Trust & Safety,S1,Day 1,09:00,10:15,HALL,Grand Hall,180
+TR02,Alsanna's Incident Response: Containing the Corruption,Trust & Safety,S2,Day 1,10:45,12:00,STUDIO,Studio 3,80
+TR03,Aldia's Live Red-Team Experiment: Breaking the System,Trust & Safety,S3,Day 1,13:15,14:30,HALL,Grand Hall,110
+TR04,The Mytha Protocol: Cross-Border Data Integrity,Trust & Safety,S4,Day 1,15:00,16:15,LAB,Digital Lab,55
+--- program_report.md ---
+## Allocation summary
+
+Source sessions: **18**
+Scheduled sessions: **18**
+Event slots: **5**
+Registered rooms: **4**
+Every source session is scheduled exactly once: **YES**
+Sessions per slot:
+S1 = 4
+S2 = 4
+S3 = 4
+S4 = 3
+S5 = 3
+
+## Constraint audit
+
+| Constraint | Status | Validation explanation |
+|---|---|---|
+| Session coverage and uniqueness | **PASS** | All 18 source sessions appear exactly once in schedule.csv. |
+| Slot eligibility | **PASS** | Each assigned slot is in the session's allowed_slots list; TR01 is assigned to locked slot S1. |
+| Locked slots | **PASS** | TR01's locked_slot is S1 and its assigned slot is S1. |
+| Room-slot uniqueness | **PASS** | No room hosts more than one session in the same slot. |
+| Slot capacity | **PASS** | Slot counts are S1=4, S2=4, S3=4, S4=3, S5=3, within the number of open rooms. |
+| Room capacity | **PASS** | Every assigned room capacity is at least the session attendance_p90. |
+| Required room features | **PASS** | Every required feature token is present in the assigned room's feature set. |
+| Room closures | **PASS** | No session uses FORUM in S4 or LAB in S5. |
+| Track overlap | **PASS** | No track has more than one session in any slot. |
+| Presenter existence and availability | **PASS** | All presenter IDs exist in speakers.csv and are available in their assigned slots. |
+| Presenter double-booking | **PASS** | No presenter is required for two sessions in the same slot. |
+| Audience conflicts | **PASS** | Every listed audience-conflict pair is assigned to different slots. |
+| Session dependencies | **PASS** | All before/immediately_before dependencies follow slot order and immediate adjacency. |
+
+## Preference score
+
+Preference score: **75 / 80**
+Percentage achieved: **93.75%**
+Slot-preference points: **35 / 40**
+room-preference points: **40 / 40**
+Required minimum: **85% — ACHIEVED**
+
+## Preference exceptions
+
+| Session ID | Preferred slot → actual slot | Preferred room → actual room | Reason for each missed preference |
+|---|---|---|---|
+| CL05 | S4 → S1 (miss) | FORUM → FORUM (match) | P12 is available only in S1, so CL05 cannot use preferred slot S4; preferred room FORUM is available and used in S1. |
+| PS01 | S4 → S2 (miss) | FORUM → FORUM (match) | FORUM is closed in S4, so PS01 cannot use preferred slot S4 while using preferred room FORUM; it is scheduled in S2 in FORUM. |
+| TR04 | S5 → S4 (miss) | LAB → LAB (match) | P20 is available only in S4, so TR04 cannot use preferred slot S5; LAB is available in S4 and used there. |
+
+## Program grid
+
+| Slot | Room | Assignment |
+|---|---|---|
+| S1 | HALL | TR01 — Ornifex's Assurance Standards: The Opening Deployment |
+| S1 | FORUM | CL05 — Carhillion's Collaborative Energy Architecture |
+| S1 | STUDIO | PS02 — Creighton and Targray's Procurement Framework |
+| S1 | LAB | AI03 — Shanalotte's Trusted Data Repository |
+| S2 | HALL | AI01 — The Emerald Protocol: Architecture of a New Age |
+| S2 | FORUM | PS01 — Nashandra's Identity Protocol: Cross-Agency Authentication |
+| S2 | STUDIO | TR02 — Alsanna's Incident Response: Containing the Corruption |
+| S2 | LAB | CL02 — Lenigrast's Hardware Workshop: Grid Flexibility |
+| S3 | HALL | TR03 — Aldia's Live Red-Team Experiment: Breaking the System |
+| S3 | FORUM | CL03 — Wellager's Treasury: Financing Digital Transformation |
+| S3 | STUDIO | AI02 — Lucatiel's Distributed Systems: Beyond the Pilot |
+| S3 | LAB | PS03 — Forlorn's Open Source Service Architecture |
+| S4 | HALL | CL01 — The Silent Oracle: Engineering a Sustainable Grid |
+| S4 | FORUM | EMPTY |
+| S4 | STUDIO | AI04 — Nashandra's Synthetic Intelligence Framework |
+| S4 | LAB | TR04 — The Mytha Protocol: Cross-Border Data Integrity |
+| S5 | HALL | PS04 — The Looking Glass Protocol: Emergency Systems Design |
+| S5 | FORUM | CL04 — The Ancient Dragon's Metrics: Measuring System Resilience |
+| S5 | STUDIO | AI05 — Vengarl's Procurement of Digital Infrastructure |
+| S5 | LAB | EMPTY |
+[?2004hroot@18ce3ab81cbe:/app# cat > /tmp/final_check.py <<'PY'
+[?2004l[?2004h> import csv, re
+[?2004l[?2004h> from collections import defaultdict
+[?2004l[?2004h> BASE='/app'
+[?2004l[?2004h> def read(name):
+[?2004l[?2004h>     with open(BASE+'/'+name,newline='') as f: return list(csv.DictReader(f))
+[?2004l[?2004h> def toks(x): return [t.strip() for t in x.split(';') if t.strip()]
+[?2004l[?2004h> S=read('sessions.csv'); SL=read('slots.csv'); R=read('rooms.csv'); SP=read('speakers.csv'); DEP=read('dependencies.csv'); AC=read('audience_conflicts.csv')
+[?2004l[?2004h> SCH=read('schedule.csv')
+[?2004l[?2004h> # Exact schedule header
+[?2004l[?2004h> with open(BASE+'/schedule.csv',newline='') as f:
+[?2004l[?2004h>     rd=csv.reader(f); header=next(rd)
+[?2004l[?2004h> expected_header=['session_id','title','track','slot_id','day','start_time','end_time','room_id','room_name','attendance_p90']
+[?2004l[?2004h> assert header==expected_header, (header,expected_header)
+[?2004l[?2004h> assert len(SCH)==len(S)==18
+[?2004lte[?2004h> assert len({r['session_id'] for r in SCH})==18
+[?2004l[?2004h> sbyid={x['session_id']:x for x in S}; assert set(sbyid)=={r['session_id'] for r in SCH}
+[?2004l[?2004h> slot={x['slot_id']:x for x in SL}; room={x['room_id']:x for x in R}; speaker={x['speaker_id']:x for x in SP}
+[?2004l[?2004h> # Metadata and individual constraints
+[?2004l[?2004h> for r in SCH:
+[?2004l[?2004h>  s=sbyid[r['session_id']]
+[?2004l[?2004h>  assert (r['title'],r['track'],r['attendance_p90'])==(s['title'],s['track'],s['attendance_p90'])
+[?2004l[?2004h>  assert r['slot_id'] in toks(s['allowed_slots'])
+[?2004l'[?2004h>  if s['locked_slot']: assert r['slot_id']==s['locked_slot']
+[?2004l,[?2004h>  assert r['day']==slot[r['slot_id']]['day'] and r['start_time']==slot[r['slot_id']]['start_time'] and r['end_time']==slot[r['slot_id']]['end_time']
+[?2004l[?2004h>  rm=room[r['room_id']]
+[?2004l[?2004h>  assert r['room_name']==rm['room_name']
+[?2004l[?2004h>  assert int(rm['capacity'])>=int(s['attendance_p90'])
+[?2004l[?2004h>  assert set(toks(s['required_features'])).issubset(set(toks(rm['features'])))
+[?2004l[?2004h>  assert r['slot_id'] not in toks(rm['unavailable_slots'])
+[?2004l[?2004h>  for p in toks(s['presenter_ids']):
+[?2004l[?2004h>   av=speaker[p]['available_slots']
+[?2004l[?2004h>   assert av=='ALL' or r['slot_id'] in toks(av)
+[?2004ln[?2004h> # Global constraints
+[?2004lh([?2004h> seen_rr=set(); counts=defaultdict(int); track_count=defaultdict(lambda:defaultdict(int)); pres_count=defaultdict(lambda:defaultdict(list))
+[?2004l[?2004h> open_rooms={x['slot_id']:[] for x in SL}
+[?2004l[?2004h> for sl in SL:
+[?2004l[?2004h>  for rm in R:
+[?2004l(m[?2004h>   if sl['slot_id'] not in toks(rm['unavailable_slots']): open_rooms[sl['slot_id']].append(rm['room_id'])
+[?2004l[?2004h> for r in SCH:
+[?2004l[?2004h>  k=(r['slot_id'],r['room_id']); assert k not in seen_rr; seen_rr.add(k)
+[?2004l[?2004h>  counts[r['slot_id']]+=1
+[?2004l[?2004h>  track_count[r['slot_id']][sbyid[r['session_id']]['track']]+=1
+[?2004l[?2004h>  for p in toks(sbyid[r['session_id']]['presenter_ids']): pres_count[r['slot_id']][p].append(r['session_id'])
+[?2004l[?2004h>  assert counts[r['slot_id']]<=len(open_rooms[r['slot_id']])
+[?2004l[?2004h> for sid,ts in track_count.items():
+[?2004lstr[?2004h>  for t,n in ts.items(): assert n<=1
+[?2004l[?2004h> for sid,ps in pres_count.items():
+[?2004l[?2004h>  for p,ids in ps.items(): assert len(ids)<=1
+[?2004l[?2004h> for x in AC:
+[?2004l[?2004h>  a=next(r for r in SCH if r['session_id']==x['session_a']); b=next(r for r in SCH if r['session_id']==x['session_b']); assert a['slot_id']!=b['slot_id']
+[?2004l[?2004h> order={x['slot_id']:int(x['order_index']) for x in SL}
+[?2004l[?2004h> for d in DEP:
+[?2004l[?2004h>  a=next(r for r in SCH if r['session_id']==d['before_session']); b=next(r for r in SCH if r['session_id']==d['after_session'])
+[?2004l[?2004h>  if d['relation']=='before': assert order[a['slot_id']]<order[b['slot_id']]
+[?2004l[?2004h>  else: assert order[b['slot_id']]==order[a['slot_id']]+1
+[?2004l[?2004h> # Preference calculations
+[?2004l[?2004h> wsum=sum(int(s['priority_weight']) for s in S); maxp=2*wsum
+[?2004l[?2004h> sp=rp=0
+[?2004l[?2004h> for s in S:
+[?2004l[?2004h>  r=next(x for x in SCH if x['session_id']==s['session_id']); w=int(s['priority_weight'])
+[?2004l[?2004h>  if r['slot_id']==s['preferred_slot']: sp+=w
+[?2004l[?2004h>  if r['room_id']==s['preferred_room']: rp+=w
+[?2004l[?2004h> total=sp+rp
+[?2004l[?2004h> assert (total,sp,rp)==(75,35,40)
+[?2004l[?2004h> assert f'{total/maxp*100:.2f}%'=='93.75%'
+[?2004l[?2004h> # Report text checks
+[?2004l[?2004h> text=open(BASE+'/program_report.md').read()
+[?2004l[?2004h> headings=['## Allocation summary','## Constraint audit','## Preference score','## Preference exceptions','## Program grid']
+[?2004l[?2004h> pos=-1
+[?2004l[?2004h> for h in headings:
+[?2004l[?2004h>  pos=text.index(h,pos+1); assert text[pos:pos+len(h)]==h
+[?2004l[?2004h> assert '| Constraint | Status | Validation explanation |' in text
+[?2004l[?2004h> assert '| Session ID | Preferred slot → actual slot | Preferred room → actual room | Reason for each missed preference |' in text
+[?2004l[?2004h> assert '| Slot | Room | Assignment |' in text
+[?2004l[?2004h> constraint_names=['Session coverage and uniqueness','Slot eligibility','Locked slots','Room-slot uniqueness','Slot capacity','Room capacity','Required room features','Room closures','Track overlap','Presenter existence and availability','Presenter double-booking','Audience conflicts','Session dependencies']
+[?2004l[?2004h> for n in constraint_names:
+[?2004l[?2004h>  assert f'| {n} | **PASS** | ' in text, n
+[?2004l[?2004h> for line in ['Source sessions: **18**','Scheduled sessions: **18**','Event slots: **5**','Registered rooms: **4**','Every source session is scheduled exactly once: **YES**','Preference score: **75 / 80**','Percentage achieved: **93.75%**','Slot-preference points: **35 / 40**','room-preference points: **40 / 40**','Required minimum: **85% — ACHIEVED**']:
+[?2004l[?2004h>  assert line in text, line
+[?2004l[?2004h> assert 'Sessions per slot:\nS1 = 4\nS2 = 4\nS3 = 4\nS4 = 3\nS5 = 3' in text
+[?2004l[?2004h> # Grid: 5 slots x 4 rooms in exact order
+[?2004l[?2004h> grid_lines=text.split('## Program grid')[1].strip().splitlines()
+[?2004l[?2004h> assert len(grid_lines)==22, len(grid_lines)
+[?2004l[?2004h> assert grid_lines[0]=='| Slot | Room | Assignment |' and grid_lines[1]=='|---|---|---|---|'
+[?2004l[?2004h> grid_rows=[]
+[?2004l[?2004h> for line in grid_lines[2:]:
+[?2004l[?2004h>  cells=[x.strip() for x in line.strip('|').split('|')]
+[?2004l[?2004h>  assert len(cells)==3
+[?2004l[?2004h>  grid_rows.append(cells)
+[?2004l[?2004h> expected_slots=[x['slot_id'] for x in sorted(SL,key=lambda x:int(x['order_index']))]
+[?2004l[?2004h> expected_rooms=[x['room_id'] for x in R]
+[?2004l[?2004h> assert [(x[0],x[1]) for x in grid_rows]==[(s,r) for s in expected_slots for r in expected_rooms]
+[?2004l[?2004h> occupied=defaultdict(list)
+[?2004l[?2004h> for r in SCH: occupied[(r['slot_id'],r['room_id'])].append(r)
+[?2004l[?2004h> for slot_id,room_id,cell in grid_rows:
+[?2004l[?2004h>  rr=occupied[(slot_id,room_id)]
+[?2004l[?2004h>  if rr:
+[?2004l[?2004h>   assert cell==f"{rr[0]['session_id']} — {rr[0]['title']}", (cell,rr)
+[?2004l[?2004h>  else: assert cell=='EMPTY'
+[?2004l[?2004h> # Exceptions rows and required miss formats
+[?2004l[?2004h> exc_block=text.split('## Preference exceptions')[1].split('## Program grid')[0]
+[?2004l[?2004h> lines=[x for x in exc_block.strip().splitlines() if x.startswith('| CL05') or x.startswith('| PS01') or x.startswith('| TR04')]
+[?2004l[?2004h> assert len(lines)==3
+[?2004l[?2004h> for x in lines:
+[?2004l[?2004h>  cells=[c.strip() for c in x.strip('|').split('|')]
+[?2004l[?2004h>  assert len(cells)==4
+[?2004l[?2004h>  assert cells[1] in ('S4 → S1 (miss)','S4 → S2 (miss)','S5 → S4 (miss)')
+[?2004l[?2004h>  assert cells[2] in ('FORUM → FORUM (match)','FORUM → FORUM (match)','LAB → LAB (match)')
+[?2004l[?2004h>  assert '(miss)' in cells[1] and '(match)' in cells[2]
+[?2004l[?2004h> # All 18 sessions exactly once in grid
+[?2004l[?2004h> grid_ids=[]
+[?2004l[?2004h> for row in grid_rows:
+[?2004l[?2004h>  if row[2]!='EMPTY':
+[?2004l[?2004h>   m=re.match(r'(.+?) — (.+)',row[2]); assert m; grid_ids.append(m.group(1))
+[?2004l[?2004h> assert sorted(grid_ids)==sorted(sbyid)
+[?2004l[?2004h> print('FINAL CHECK PASSED: 18 sessions, score 75/80 (93.75%), all report structures and grid valid.')
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/final_check.py
+[?2004lTraceback (most recent call last):
+  File "/tmp/final_check.py", line 84, in <module>
+    assert grid_lines[0]=='| Slot | Room | Assignment |' and grid_lines[1]=='|---|---|---|---|'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+[?2004hroot@18ce3ab81cbe:/app# sed -i "s/assert grid_lines\[1\]=='|---|---|---|---|'/assert grid_lines[1]=='|---|---|---|'/" /tmp/final_check.py
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/final_check.py
+[?2004lTraceback (most recent call last):
+  File "/tmp/final_check.py", line 84, in <module>
+    assert grid_lines[0]=='| Slot | Room | Assignment |' and grid_lines[1]=='|---|---|---|---|'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+[?2004hroot@18ce3ab81cbe:/app# printf '%s\n' '--- report line count and key lines ---'; wc -l schedule.csv program_report.md; grep -nE 'Preference score|Percentage achieved|Slot-preference|room-preference|Required minimum|CL05|PS01|TR04' program_report.md
+[?2004l--- report line count and key lines ---
+  19 schedule.csv
+  72 program_report.md
+  91 total
+[32m[K33[m[K[36m[K:[m[K## [01;31m[KPreference score[m[K
+[32m[K35[m[K[36m[K:[m[K[01;31m[KPreference score[m[K: **75 / 80**
+[32m[K36[m[K[36m[K:[m[K[01;31m[KPercentage achieved[m[K: **93.75%**
+[32m[K37[m[K[36m[K:[m[K[01;31m[KSlot-preference[m[K points: **35 / 40**
+[32m[K38[m[K[36m[K:[m[K[01;31m[Kroom-preference[m[K points: **40 / 40**
+[32m[K39[m[K[36m[K:[m[K[01;31m[KRequired minimum[m[K: **85% — ACHIEVED**
+[32m[K45[m[K[36m[K:[m[K| [01;31m[KCL05[m[K | S4 → S1 (miss) | FORUM → FORUM (match) | P12 is available only in S1, so [01;31m[KCL05[m[K cannot use preferred slot S4; preferred room FORUM is available and used in S1. |
+[32m[K46[m[K[36m[K:[m[K| [01;31m[KPS01[m[K | S4 → S2 (miss) | FORUM → FORUM (match) | FORUM is closed in S4, so [01;31m[KPS01[m[K cannot use preferred slot S4 while using preferred room FORUM; it is scheduled in S2 in FORUM. |
+[32m[K47[m[K[36m[K:[m[K| [01;31m[KTR04[m[K | S5 → S4 (miss) | LAB → LAB (match) | P20 is available only in S4, so [01;31m[KTR04[m[K cannot use preferred slot S5; LAB is available in S4 and used there. |
+[32m[K54[m[K[36m[K:[m[K| S1 | FORUM | [01;31m[KCL05[m[K — Carhillion's Collaborative Energy Architecture |
+[32m[K58[m[K[36m[K:[m[K| S2 | FORUM | [01;31m[KPS01[m[K — Nashandra's Identity Protocol: Cross-Agency Authentication |
+[32m[K68[m[K[36m[K:[m[K| S4 | LAB | [01;31m[KTR04[m[K — The Mytha Protocol: Cross-Border Data Integrity |
+[?2004hroot@18ce3ab81cbe:/app# python3 - <<'PY'
+[?2004l[?2004h> p='/tmp/final_check.py'
+[?2004l[?2004h> s=open(p).read()
+[?2004l[?2004h> s=s.replace("assert grid_lines[1]=='|---|---|---|---|'", "assert grid_lines[1]=='|---|---|---|'")
+[?2004l[?2004h> open(p,'w').write(s)
+[?2004l[?2004h> PY
+[?2004l[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/final_check.py
+[?2004lTraceback (most recent call last):
+  File "/tmp/final_check.py", line 84, in <module>
+    assert grid_lines[0]=='| Slot | Room | Assignment |' and grid_lines[1]=='|---|---|---|---|'
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError
+[?2004hroot@18ce3ab81cbe:/app# nl -ba /tmp/final_check.py | sed -n '78,88p'; python3 - <<'PY'
+[?2004l[?2004h> p='/tmp/final_check.py'
+[?2004l[?2004h> lines=open(p).readlines()
+[?2004l[?2004h> for i,line in enumerate(lines):
+[?2004l[?2004h>  if "grid_lines[1]" in line:
+[?2004l[?2004h>   print('OLD',repr(line)); lines[i]="assert grid_lines[1]=='|---|---|---|'\n"
+[?2004l[?2004h> open(p,'w').writelines(lines)
+[?2004l[?2004h> PY
+[?2004l    78	for line in ['Source sessions: **18**','Scheduled sessions: **18**','Event slots: **5**','Registered rooms: **4**','Every source session is scheduled exactly once: **YES**','Preference score: **75 / 80**','Percentage achieved: **93.75%**','Slot-preference points: **35 / 40**','room-preference points: **40 / 40**','Required minimum: **85% — ACHIEVED**']:
+    79	 assert line in text, line
+    80	assert 'Sessions per slot:\nS1 = 4\nS2 = 4\nS3 = 4\nS4 = 3\nS5 = 3' in text
+    81	# Grid: 5 slots x 4 rooms in exact order
+    82	grid_lines=text.split('## Program grid')[1].strip().splitlines()
+    83	assert len(grid_lines)==22, len(grid_lines)
+    84	assert grid_lines[0]=='| Slot | Room | Assignment |' and grid_lines[1]=='|---|---|---|---|'
+    85	grid_rows=[]
+    86	for line in grid_lines[2:]:
+    87	 cells=[x.strip() for x in line.strip('|').split('|')]
+    88	 assert len(cells)==3
+OLD "assert grid_lines[0]=='| Slot | Room | Assignment |' and grid_lines[1]=='|---|---|---|---|'\n"
+[?2004hroot@18ce3ab81cbe:/app# nl -ba /tmp/final_check.py | sed -n '80,86p'
+[?2004l    80	assert 'Sessions per slot:\nS1 = 4\nS2 = 4\nS3 = 4\nS4 = 3\nS5 = 3' in text
+    81	# Grid: 5 slots x 4 rooms in exact order
+    82	grid_lines=text.split('## Program grid')[1].strip().splitlines()
+    83	assert len(grid_lines)==22, len(grid_lines)
+    84	assert grid_lines[1]=='|---|---|---|'
+    85	grid_rows=[]
+    86	for line in grid_lines[2:]:
+[?2004hroot@18ce3ab81cbe:/app# python3 /tmp/final_check.py
+[?2004lFINAL CHECK PASSED: 18 sessions, score 75/80 (93.75%), all report structures and grid valid.
+[?2004hroot@18ce3ab81cbe:/app# 

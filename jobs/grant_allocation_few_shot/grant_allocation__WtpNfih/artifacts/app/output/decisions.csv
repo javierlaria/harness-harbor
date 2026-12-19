@@ -1,0 +1,9 @@
+application_id,organization,decision,awarded_amount,rank,rationale
+A101,Cheddikulam,AWARDED,18000,1,Eligible; full request fits remaining budget
+A102,Ulukkulam,AWARDED,15000,4,Rural reserve; highest-ranked qualifying rural application
+A103,Madukanda,NOT_AWARDED,0,3,Eligible; full request does not fit remaining budget
+A104,Kovilkulam,NOT_AWARDED,0,6,Eligible; full request does not fit remaining budget
+A105,Omanthai,NOT_AWARDED,0,,Ineligible
+A106,Pampaimadu,NOT_AWARDED,0,5,Eligible; full request does not fit remaining budget
+A107,Kanagarayankulam,NOT_AWARDED,0,7,Eligible; full request does not fit remaining budget
+A108,Nedunkerny,AWARDED,12000,2,Eligible; full request fits remaining budget

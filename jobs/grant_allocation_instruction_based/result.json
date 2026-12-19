@@ -1,0 +1,40 @@
+{
+    "schema_version": 1,
+    "id": "3e9ec329-cd50-41ee-bb0d-7f814ed7553b",
+    "started_at": "2026-12-18T22:28:46.996691",
+    "updated_at": "2026-12-18T22:35:39.367477",
+    "finished_at": "2026-12-18T22:35:39.367477",
+    "n_total_trials": 1,
+    "stats": {
+        "n_completed_trials": 1,
+        "n_errored_trials": 0,
+        "n_running_trials": 0,
+        "n_pending_trials": 0,
+        "n_cancelled_trials": 0,
+        "n_retries": 0,
+        "evals": {
+            "terminus-2__recursive/flint-v1.1:free__adhoc": {
+                "n_trials": 1,
+                "n_errors": 0,
+                "metrics": [
+                    {
+                        "mean": 1.0
+                    }
+                ],
+                "pass_at_k": {},
+                "reward_stats": {
+                    "reward": {
+                        "1.0": [
+                            "grant_allocation__2743btV"
+                        ]
+                    }
+                },
+                "exception_stats": {}
+            }
+        },
+        "n_input_tokens": 49712,
+        "n_cache_tokens": 25600,
+        "n_output_tokens": 10265,
+        "cost_usd": null
+    }
+}

@@ -1,0 +1,19 @@
+session_id,title,track,slot_id,day,start_time,end_time,room_id,room_name,attendance_p90
+AI01,The Emerald Protocol: Architecture of a New Age,AI & Data,S2,Day 1,10:45,12:00,HALL,Grand Hall,190
+AI02,Lucatiel's Distributed Systems: Beyond the Pilot,AI & Data,S3,Day 1,13:15,14:30,STUDIO,Studio 3,78
+AI03,Shanalotte's Trusted Data Repository,AI & Data,S1,Day 1,09:00,10:15,LAB,Digital Lab,48
+AI04,Nashandra's Synthetic Intelligence Framework,AI & Data,S4,Day 1,15:00,16:15,STUDIO,Studio 3,72
+AI05,Vengarl's Procurement of Digital Infrastructure,AI & Data,S5,Day 2,09:00,10:15,STUDIO,Studio 3,65
+CL01,The Silent Oracle: Engineering a Sustainable Grid,Climate & Energy,S4,Day 1,15:00,16:15,HALL,Grand Hall,175
+CL02,Lenigrast's Hardware Workshop: Grid Flexibility,Climate & Energy,S2,Day 1,10:45,12:00,LAB,Digital Lab,55
+CL03,Wellager's Treasury: Financing Digital Transformation,Climate & Energy,S3,Day 1,13:15,14:30,FORUM,Forum Room,105
+CL04,The Ancient Dragon's Metrics: Measuring System Resilience,Climate & Energy,S5,Day 2,09:00,10:15,FORUM,Forum Room,82
+CL05,Carhillion's Collaborative Energy Architecture,Climate & Energy,S1,Day 1,09:00,10:15,FORUM,Forum Room,48
+PS01,Nashandra's Identity Protocol: Cross-Agency Authentication,Public Systems,S2,Day 1,10:45,12:00,FORUM,Forum Room,120
+PS02,Creighton and Targray's Procurement Framework,Public Systems,S1,Day 1,09:00,10:15,STUDIO,Studio 3,78
+PS03,Forlorn's Open Source Service Architecture,Public Systems,S3,Day 1,13:15,14:30,LAB,Digital Lab,52
+PS04,The Looking Glass Protocol: Emergency Systems Design,Public Systems,S5,Day 2,09:00,10:15,HALL,Grand Hall,155
+TR01,Ornifex's Assurance Standards: The Opening Deployment,Trust & Safety,S1,Day 1,09:00,10:15,HALL,Grand Hall,180
+TR02,Alsanna's Incident Response: Containing the Corruption,Trust & Safety,S2,Day 1,10:45,12:00,STUDIO,Studio 3,80
+TR03,Aldia's Live Red-Team Experiment: Breaking the System,Trust & Safety,S3,Day 1,13:15,14:30,HALL,Grand Hall,110
+TR04,The Mytha Protocol: Cross-Border Data Integrity,Trust & Safety,S4,Day 1,15:00,16:15,LAB,Digital Lab,55

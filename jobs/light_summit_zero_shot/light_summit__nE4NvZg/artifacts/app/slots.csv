@@ -1,0 +1,6 @@
+slot_id,day,start_time,end_time,order_index
+S1,Day 1,09:00,10:15,1
+S2,Day 1,10:45,12:00,2
+S3,Day 1,13:15,14:30,3
+S4,Day 1,15:00,16:15,4
+S5,Day 2,09:00,10:15,5

@@ -1,0 +1,21 @@
+max_turns (f.k.a. max_episodes) artificially limited to 30. Consider removing this limit for better task completion.
+Skipping image OS validation for hb__9ef66dc71a45e5062d6170957dc25a09: docker inspect returned 1
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Trajectory dumped to jobs/software_debugging_chain_of_thought/software_debugging__B6jrdqk/agent/trajectory.json
+Collecting main service artifacts

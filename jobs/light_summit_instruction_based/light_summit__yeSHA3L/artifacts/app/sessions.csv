@@ -1,0 +1,19 @@
+session_id,title,track,presenter_ids,attendance_p90,required_features,allowed_slots,locked_slot,preferred_slot,preferred_room,priority_weight
+AI01,The Emerald Protocol: Architecture of a New Age,AI & Data,P01;P02,190,stage,S1;S2;S3,,S2,HALL,3
+AI02,Lucatiel's Distributed Systems: Beyond the Pilot,AI & Data,P03,78,screen,S2;S3;S4;S5,,S3,STUDIO,2
+AI03,Shanalotte's Trusted Data Repository,AI & Data,P04,48,computers,S1;S4,,S1,LAB,2
+AI04,Nashandra's Synthetic Intelligence Framework,AI & Data,P05,72,screen,S1;S4;S5,,S4,STUDIO,1
+AI05,Vengarl's Procurement of Digital Infrastructure,AI & Data,P06,65,roundtable,S1;S4;S5,,S5,STUDIO,2
+CL01,The Silent Oracle: Engineering a Sustainable Grid,Climate & Energy,P07;P16,175,stage,S3;S4;S5,,S4,HALL,3
+CL02,Lenigrast's Hardware Workshop: Grid Flexibility,Climate & Energy,P08,55,computers,S1;S2;S3,,S2,LAB,2
+CL03,Wellager's Treasury: Financing Digital Transformation,Climate & Energy,P09;P10,105,hybrid;roundtable,S2;S3;S5,,S3,FORUM,3
+CL04,The Ancient Dragon's Metrics: Measuring System Resilience,Climate & Energy,P11,82,hybrid,S1;S4;S5,,S5,FORUM,2
+CL05,Carhillion's Collaborative Energy Architecture,Climate & Energy,P12;P06,48,roundtable,S1;S4;S5,,S4,FORUM,1
+PS01,Nashandra's Identity Protocol: Cross-Agency Authentication,Public Systems,P05;P13,120,hybrid,S1;S2;S3;S4,,S4,FORUM,3
+PS02,Creighton and Targray's Procurement Framework,Public Systems,P03;P14,78,roundtable,S1;S2;S3;S4,,S1,STUDIO,2
+PS03,Forlorn's Open Source Service Architecture,Public Systems,P15,52,computers,S2;S3;S4,,S3,LAB,2
+PS04,The Looking Glass Protocol: Emergency Systems Design,Public Systems,P16,155,stage,S3;S4;S5,,S5,HALL,3
+TR01,Ornifex's Assurance Standards: The Opening Deployment,Trust & Safety,P17,180,stage,S1,S1,S1,HALL,3
+TR02,Alsanna's Incident Response: Containing the Corruption,Trust & Safety,P07;P18,80,screen,S2;S3;S4,,S2,STUDIO,2
+TR03,Aldia's Live Red-Team Experiment: Breaking the System,Trust & Safety,P19,110,livestream,S3;S4;S5,,S3,HALL,3
+TR04,The Mytha Protocol: Cross-Border Data Integrity,Trust & Safety,P11;P20,55,screen,S2;S3;S4;S5,,S5,LAB,1
