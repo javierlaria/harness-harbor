@@ -61,3 +61,7 @@ Adding a new template is as simple as writing a new text file in the same folder
 4. `Light-summit`: Diffcult task. Requires managing constraints, reading multiple files and hard delivery requirements.
 
 Each task has additional information in their respective folders.
+
+#### Keys
+
+Since im using openrouter's free daily calls, I set up different keys to have a larger number of daily calls (150). To set up additional keys (make sure they are from different accounts), save them in the env each with a name, and write the name in a variable in the `switch_key.sh` file, inside of the declaration of the OPENROUTER_API_KEYS array. It re-exports your selected key, it does not update the actual `.env` file.

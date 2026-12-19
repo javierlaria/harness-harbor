@@ -13,6 +13,8 @@ source "$ENV_FILE"
 set +a
 
 declare -A OPENROUTER_KEYS=(
+    ["sf1"]="$sf1"
+    ["sf2"]="$sf2"
     ["sf4"]="$sf4"
     ["sf5"]="$sf5"
     ["sf6"]="$sf6"

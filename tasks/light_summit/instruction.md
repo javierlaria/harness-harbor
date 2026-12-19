@@ -24,12 +24,169 @@ Create both files directly in `/app`:
 
    Preserve source values exactly. Use slot metadata for day and time values and room metadata for room names.
 
-2. `program_report.md` — a concise but auditable report containing:
-   - **Allocation summary:** total source sessions and scheduled sessions; number of event slots and registered rooms; number of sessions allocated per slot; and explicit confirmation that every source session is scheduled exactly once.
-   - **Constraint audit:** a structured table with one row for every hard-constraint family defined in `program_rules.md`. Each row must contain the constraint name, `PASS` or `FAIL`, and an explanation grounded in validation against the source registers and final schedule. Cover session coverage, slot eligibility, locked slots, room-slot uniqueness, slot capacity, room capacity, required room features, room closures, track overlap, presenter existence and availability, presenter double-booking, audience conflicts, and session dependencies. All must pass.
-   - **Preference score:** actual weighted points earned, theoretical maximum, percentage achieved, and explicit confirmation that the required 85% minimum is met.
-   - **Preference exceptions:** every session missing either its preferred slot or preferred room. For each, provide the session ID, preferred and actual slot where the slot preference is missed, preferred and actual room where the room preference is missed, and a concrete reason supported by hard constraints, resource limits, or optimization trade-offs. Explain both misses independently when both preferences are missed. Do not omit a session because its other preference was satisfied.
-   - **Program grid:** a complete slot-by-room grid. List slots in canonical `order_index` order and include every registered room in every slot. Identify each assigned session by its session ID and exact title. Mark unused room-slot combinations `EMPTY`. Every scheduled session must appear exactly once in its actual slot and room. The grid must describe the final exported schedule.
+2. `program_report.md` — a concise but auditable report.
+## Exact report formatting requirements
+
+IMPORTANT: The report is evaluated using automated checks. Therefore,
+meeting the informational requirements is not sufficient. You MUST
+follow the exact section headings, table structures, column names,
+labels, and formatting specified below.
+
+Do not paraphrase required labels. Do not add, remove, or rearrange
+columns in the specified tables. Use the exact Markdown formatting
+shown below.
+
+### 1. Allocation summary
+
+Use the heading:
+
+## Allocation summary
+
+Include the following fields, each on its own line:
+
+Source sessions: **18**
+Scheduled sessions: **18**
+Event slots: **5**
+Registered rooms: **4**
+Every source session is scheduled exactly once: **YES**
+
+Also include the number of sessions assigned to every slot, using
+the exact format:
+
+Sessions per slot:
+S1 = [count]
+S2 = [count]
+S3 = [count]
+S4 = [count]
+S5 = [count]
+
+List slots in ascending order_index order. Do not use a different
+separator between the slot ID and its count.
+
+### 2. Constraint audit
+
+Use the heading:
+
+## Constraint audit
+
+Create a Markdown table with EXACTLY three columns and this exact
+header:
+
+| Constraint | Status | Validation explanation |
+
+Include exactly one row for each of the following constraint names:
+
+- Session coverage and uniqueness
+- Slot eligibility
+- Locked slots
+- Room-slot uniqueness
+- Slot capacity
+- Room capacity
+- Required room features
+- Room closures
+- Track overlap
+- Presenter existence and availability
+- Presenter double-booking
+- Audience conflicts
+- Session dependencies
+
+Every status must be formatted as **PASS** or **FAIL**, including
+the Markdown bold markers.
+
+All 13 constraint families must be represented exactly once.
+Every explanation must be non-empty and grounded in validation
+against the source records and final schedule.
+
+### 3. Preference score
+
+Use the heading:
+
+## Preference score
+
+The report MUST contain these exact labels:
+
+Preference score: **[earned points] / [theoretical maximum]**
+Percentage achieved: **[percentage with two decimal places]%**
+Slot-preference points: **[slot points] / [sum of priority weights]**
+room-preference points: **[room points] / [sum of priority weights]**
+Required minimum: **85% — ACHIEVED**
+
+Calculate all figures from the source records and final schedule.
+Do not estimate or copy the values from an earlier report.
+
+The total earned points must equal the sum of the slot-preference
+points and room-preference points.
+
+A session earns its priority_weight once for matching its preferred
+slot and once for matching its preferred room.
+
+### 4. Preference exceptions
+
+Use the heading:
+
+## Preference exceptions
+
+Create a Markdown table with EXACTLY four columns and this exact header:
+
+| Session ID | Preferred slot → actual slot | Preferred room → actual room | Reason for each missed preference |
+
+Include every session that misses either its preferred slot or
+preferred room.
+
+For a missed slot, format the value as:
+
+Preferred slot → actual slot (miss)
+
+For a satisfied slot preference, format it as:
+
+Preferred slot → actual slot (match)
+
+Apply the same format to room preferences.
+
+Do not use separate columns for preferred and actual values.
+
+Provide a concrete explanation for every missed preference.
+
+When a session misses both preferences, explain both misses
+independently in the same reason cell.
+
+### 5. Program grid
+
+Use the heading:
+
+## Program grid
+
+Create a Markdown table with EXACTLY three columns and this exact header:
+
+| Slot | Room | Assignment |
+
+Include every combination of event slot and registered room.
+
+Order the rows as follows:
+1. Slots in ascending order_index order.
+2. Within each slot, rooms in the exact order they appear in rooms.csv.
+
+For an occupied room-slot combination, the Assignment cell MUST
+contain the session ID, a space, an em dash, a space, and the exact
+session title.
+
+Required format:
+
+session ID — session title
+
+For an unused room-slot combination, the Assignment cell MUST
+contain exactly:
+
+EMPTY
+
+Do not create separate Session ID and Title columns.
+Do not use two EMPTY cells.
+Do not omit any room-slot combinations.
+
+Every scheduled session must appear exactly once in this grid,
+in its actual slot and room, matching schedule.csv exactly.
+
+
 
 Follow every hard constraint in `program_rules.md`. Among feasible schedules, maximize the weighted preference score and meet the specified minimum. Validate the full plan before writing the deliverables. Do not edit the source CSV or rules files.
 
